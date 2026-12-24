@@ -1,0 +1,60 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://village/village.gd" id="1"]
+[ext_resource type="PackedScene" path="res://village/art/village.glb" id="2"]
+[ext_resource type="PackedScene" path="res://models/firefly.glb" id="3"]
+[ext_resource type="PackedScene" path="res://models/jade.glb" id="4"]
+[ext_resource type="Script" path="res://village/signposts.gd" id="5"]
+[ext_resource type="Shader" path="res://village/shallows.gdshader" id="6"]
+
+[sub_resource type="Environment" id="Noon"]
+background_mode = 1
+background_color = Color(0.56, 0.84, 0.97, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.76, 0.88, 1.0, 1)
+ambient_light_energy = 0.88
+reflected_light_source = 1
+
+[sub_resource type="ShaderMaterial" id="Water"]
+resource_local_to_scene = true
+shader = ExtResource("6")
+
+[sub_resource type="PlaneMesh" id="Pond"]
+material = SubResource("Water")
+resource_local_to_scene = true
+size = Vector2(78, 70)
+
+[node name="Village" type="Node3D"]
+script = ExtResource("1")
+
+[node name="World" type="WorldEnvironment" parent="."]
+environment = SubResource("Noon")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-43, -32, 0)
+light_color = Color(1, 0.9, 0.77, 1)
+light_energy = 1.19
+shadow_enabled = false
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 41.0
+near = 0.25
+far = 80.0
+current = true
+
+[node name="Landscape" parent="." instance=ExtResource("2")]
+
+[node name="Water" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Pond")
+
+[node name="Ferry" parent="." instance=ExtResource("4")]
+
+[node name="Pilot" parent="." instance=ExtResource("3")]
+
+[node name="Signs" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="Guides" type="Node2D" parent="Signs"]
+script = ExtResource("5")

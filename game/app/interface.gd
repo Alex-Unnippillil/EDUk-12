@@ -5,6 +5,8 @@ const MINT := Color("#9df5c7")
 const CORAL := Color("#ff8261")
 const DARK := Color("#082939")
 const MAP = preload("res://app/islands.gd")
+const Dress = preload("res://app/wardrobe.gd")
+const Studio = preload("res://app/studio.gd")
 const Journal = preload("res://app/journal.gd")
 
 
@@ -66,32 +68,32 @@ func _map() -> void:
 	var pulse := 0.0 if progress.reduced_motion else sin(view.clock*2.1)
 	_pill(Vector2(139,77),175,66,INK,GOLD)
 	_star(Vector2(87,76),21,GOLD)
-	_label(Vector2(159,76),str(progress.total())+" / 23",28,CREAM)
+	_label(Vector2(159,76),str(progress.total())+" / 35",28,CREAM)
 	_speaker(view.SOUND)
 	_label(Vector2(640,99),"Lantern Cove",81,GOLD,18)
 	_label(Vector2(640,93),"Lantern Cove",81,CREAM,7)
 	for side in [-1,1]:
 		_star(Vector2(346 if side==-1 else 934,86),16+3*pulse,GOLD)
-	for i in 4:
-		var p: Vector2 = MAP.CENTRES[i]+Vector2(0,122)
+	for i in MAP.CENTRES.size():
+		var p: Vector2 = MAP.CENTRES[i]+Vector2(0,84)
 		var count: int = Journal.LENGTHS[i]
 		var cleared: bool = progress.marks[i] == count
 		var focus: bool = i==view._selected
-		_pill(p,252,87,INK if not cleared else Color("#05645c"),GOLD if focus or cleared else MINT)
-		_label(p-Vector2(0,12),view.TITLES[i],26,CREAM)
+		_pill(p,188,79,INK if not cleared else Color("#05645c"),GOLD if focus or cleared else MINT)
+		_label(p-Vector2(0,12),view.TITLES[i],23,CREAM)
 		_pips(p+Vector2(0,19),count,progress.marks[i])
 		if cleared:
-			_star(p+Vector2(100,-36),20,GOLD)
-		if view.current.reward==i and view.sparkle>0:
+			_star(p+Vector2(74,-32),20,GOLD)
+		if view.current.reward==i and view.sparkle>0 and not progress.reduced_motion:
 			for j in 12:
 				var t: float = 1.0-view.sparkle/1.85
 				var offset := Vector2.from_angle(TAU*j/12)*(72+t*64)
 				_star(p+Vector2(0,-123)+offset,12*(1-t),GOLD)
-	_pill(view.CONTINUE,280,72,GOLD,CREAM)
+	_style_button(view.OUTFIT,248,84)
 	var pt: Vector2 = view.CONTINUE
-	draw_colored_polygon(PackedVector2Array([pt+Vector2(-88,-15),pt+Vector2(-88,15),pt+Vector2(-63,0)]),INK)
-	var done: int = progress.marks[view._selected]
-	_label(pt+Vector2(17,0),"Play again" if done==Journal.LENGTHS[view._selected] else ("Continue" if done>0 else "Play"),28,INK)
+	_pill(pt,393,100,GOLD,CREAM)
+	draw_colored_polygon(PackedVector2Array([pt+Vector2(-148,-18),pt+Vector2(-148,18),pt+Vector2(-119,0)]),INK)
+	_label(pt+Vector2(20,0),"Explore village",36,INK)
 	for i in 2:
 		var on: bool = progress.reduced_motion if i==0 else progress.eco
 		var p: Vector2 = view.MOTION if i==0 else view.ECO
@@ -103,11 +105,61 @@ func _map() -> void:
 		_label(Vector2(640,698),"Progress could not be saved",19,CREAM,5)
 
 
+func _style_button(point: Vector2, w: float, h: float) -> void:
+	_pill(point,w,h,INK,MINT)
+	var anchor := point+Vector2(-w*0.29,0)
+	for i in 5:
+		draw_circle(anchor+Vector2.from_angle(i*TAU/5.0)*13,9,Color(Dress.COLOURS[view.journal.colour]),true,-1,true)
+	draw_circle(anchor,9,GOLD,true,-1,true)
+	_label(point+Vector2(23,0),"Outfit",27,CREAM)
+
+
+func _studio() -> void:
+	var scene = view.current
+	_pill(Vector2(640,68),410,76,INK,GOLD)
+	_label(Vector2(640,68),"Dress up Pip",42,CREAM)
+	_arrow(Vector2(94,73),false,true)
+	_pill(Vector2(348,569),287,76,INK,MINT)
+	_label(Vector2(348,569),Dress.TITLES[scene.look],35,CREAM)
+	for i in Dress.COLOURS.size():
+		var p := Studio.chip(i)
+		draw_circle(p,40,INK,true,-1,true)
+		draw_circle(p,34,Color(Dress.COLOURS[i]),true,-1,true)
+		if i==scene.colour:
+			draw_arc(p,37,0,TAU,40,CREAM,5,true)
+			draw_polyline(PackedVector2Array([p+Vector2(-15,0),p+Vector2(-4,11),p+Vector2(16,-12)]),INK,7,true)
+	_pill(Studio.SAVE,292,76,GOLD,CREAM)
+	_label(Studio.SAVE,"Wear it!",34,INK)
+
+
+func _village() -> void:
+	_pill(Vector2(107,74),154,73,INK,GOLD)
+	_label(Vector2(107,74),"Map",27,CREAM)
+	_pill(Vector2(640,74),173,67,INK,GOLD)
+	_star(Vector2(590,74),20,GOLD)
+	_label(Vector2(662,74),str(view.journal.total())+" / 35",27,CREAM)
+	_style_button(Vector2(1166,74),187,73)
+
+
+func _cinema() -> void:
+	var item: int = view.current.earned
+	var title: String = "Welcome to Lantern Cove" if item<0 else view.TITLES[item]+" complete!"
+	_label(Vector2(640,87),title,49,CREAM,12)
+	_pill(Vector2(1112,633),193,64,INK,GOLD)
+	_label(Vector2(1112,633),"Skip   »",26,CREAM)
+
+
 func _draw() -> void:
 	if not is_instance_valid(view.current):
 		return
-	if view.activity<0:
+	if view.activity==view.MENU:
 		_map()
+	elif view.activity==view.STYLE:
+		_studio()
+	elif view.activity==view.VILLAGE:
+		_village()
+	elif view.activity==view.CINEMA:
+		_cinema()
 	else:
 		_pill(Vector2(640,65),668,68,Color("#0a3949"),GOLD)
 		_label(Vector2(467,63),view.TITLES[view.activity],26,CREAM)

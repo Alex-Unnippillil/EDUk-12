@@ -1,25 +1,36 @@
 extends Node
-## Activity host. The journal has no network, identifiers or time-based rewards.
+## Host the six activities and independent village, story and outfit scenes.
 const Journal = preload("res://app/journal.gd")
 const MAP = preload("res://app/islands.tscn")
 const Islands = preload("res://app/islands.gd")
 const FERRY = preload("res://ui/ferry.tscn")
 const BOARD = preload("res://garden/workshop.tscn")
 const TRAIL = preload("res://trail/trail.tscn")
-const ACTIVITIES = [FERRY,BOARD,BOARD,TRAIL]
-const TITLES = ["Firefly Ferry","Pattern Pier","Shape Studio","Lily Trail"]
+const LITERACY = preload("res://literacy/literacy.tscn")
+const STUDIO = preload("res://app/studio.tscn")
+const STORY = preload("res://app/story.tscn")
+const Studio = preload("res://app/studio.gd")
+const Dress = preload("res://app/wardrobe.gd")
+const ACTIVITIES = [FERRY,BOARD,BOARD,TRAIL,LITERACY,LITERACY]
+const TITLES = ["Firefly Ferry","Pattern Pier","Shape Studio","Lily Trail","Letter Grove","Sound Safari"]
 const POP = preload("res://audio/drop.wav")
 const CHIME = preload("res://audio/spark.wav")
 const UNDO := Vector2(103,90)
 const HINT := Vector2(1177,90)
 const HOME := Vector2(640,65)
 const SOUND := Vector2(1194,77)
-const MOTION := Vector2(628,640)
-const ECO := Vector2(917,640)
-const CONTINUE := Vector2(323,640)
+const MOTION := Vector2(995,559)
+const ECO := Vector2(995,642)
+const CONTINUE := Vector2(640,587)
+const OUTFIT := Vector2(251,587)
 const NONE := -99
+const MENU := -1
+const VILLAGE := -2
+const STYLE := -3
+const CINEMA := -4
+const VILLAGE_FILE := "res://village/village.tscn"
 var journal := Journal.new()
-var activity := -1
+var activity := MENU
 var current: Node
 var current_round := 0
 var clock := 0.0
@@ -29,8 +40,15 @@ var saved := true
 var _finger := NONE
 var _target := -1
 var _fade := 0.0
-var _next := -1
+var _next := MENU
 var _selected := 0
+var _source := MENU
+var _studio_from := MENU
+var _after_movie := VILLAGE
+var _spawn := -1
+var _resume := false
+var _location := Vector3.ZERO
+var _discoveries := []
 @onready var hud: Node2D = $Overlay/Interface
 
 
@@ -38,21 +56,16 @@ func _ready() -> void:
 	$Pop.stream = POP
 	$Twinkle.stream = CHIME
 	journal.restore()
-	var best := -1
-	for i in 4:
-		if journal.marks[i]<Journal.LENGTHS[i] and journal.marks[i]>best:
-			_selected=i
-			best=journal.marks[i]
 	_quality()
-	_show(-1)
+	_show(MENU)
 	get_tree().auto_accept_quit = false
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if what == NOTIFICATION_WM_GO_BACK_REQUEST and activity>=0:
-			_transition(-1)
-		else:
+		if what == NOTIFICATION_WM_GO_BACK_REQUEST and activity!=MENU:
+			_back()
+		elif not OS.has_feature("web"):
 			get_tree().quit()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_cancel()
@@ -80,41 +93,132 @@ func _completed(round_id: int) -> void:
 
 func _finished() -> void:
 	did_finish = activity
-	_selected = (activity+1)%4
-	_transition(-1)
+	_selected = (activity+1)%ACTIVITIES.size()
+	_after_movie = _source
+	_transition(_source if journal.reduced_motion else CINEMA)
+
+
+func _explore() -> void:
+	_spawn=-1
+	_resume=false
+	_after_movie=VILLAGE
+	did_finish=-1
+	if not journal.intro_seen and not journal.reduced_motion:
+		_transition(CINEMA)
+	else:
+		_transition(VILLAGE)
+
+
+func _movie_end() -> void:
+	if did_finish<0:
+		journal.intro_seen=true
+		saved=journal.save()
+	_transition(_after_movie)
+
+
+func _enter(id:int) -> void:
+	if _fade or id<0 or id>=ACTIVITIES.size():
+		return
+	_source = activity
+	_spawn=id
+	_resume=false
+	_click()
+	_transition(id)
+
+
+func _outfit() -> void:
+	if _fade:
+		return
+	_studio_from=activity
+	if activity==VILLAGE:
+		_location=current.get_player_position()
+		_resume=true
+	_click()
+	_transition(STYLE)
+
+
+func _back() -> void:
+	if _fade:
+		return
+	if activity==CINEMA:
+		_movie_end()
+	elif activity==STYLE:
+		_transition(_studio_from)
+	elif activity==VILLAGE:
+		_transition(MENU)
+	elif activity>=0:
+		_transition(_source)
 
 
 func _show(id: int) -> void:
 	_cancel()
 	if is_instance_valid(current):
+		if activity==VILLAGE:
+			_discoveries=current.discoveries.duplicate()
 		$Stage.remove_child(current)
 		current.queue_free()
 	activity = id
-	if id<0:
-		current = MAP.instantiate()
-		current.reduced_motion = journal.reduced_motion
-		if did_finish>=0:
-			sparkle = 1.85
-			current.reward = did_finish
-			did_finish = -1
-		$Stage.add_child(current)
-		return
 	sparkle = 0
-	_selected = id
-	current = ACTIVITIES[id].instantiate()
-	current_round = journal.marks[id] % Journal.LENGTHS[id]
-	current.start_index = current_round
-	current.reduced_motion = journal.reduced_motion
-	if id==0:
-		current.hosted = true
-		current.activity_finished.connect(_finished)
-	else:
-		current.finished.connect(_finished)
-		if id in [1,2]:
-			current.shapes = id==2
-	current.round_completed.connect(_completed)
-	current.placed.connect(_click)
+	Dress.colour=journal.colour
+	match id:
+		MENU:
+			current=MAP.instantiate()
+			current.look=journal.look
+			current.reduced_motion=journal.reduced_motion
+			current.reward=did_finish
+			if did_finish>=0:
+				sparkle=1.85
+			did_finish=-1
+		VILLAGE:
+			current=load(VILLAGE_FILE).instantiate()
+			current.look=journal.look
+			current.reduced_motion=journal.reduced_motion
+			current.progress=journal.marks.duplicate()
+			current.spawn_index=_spawn
+			current.enter_activity.connect(_enter)
+			current.customize_requested.connect(_outfit)
+			did_finish=-1
+		STYLE:
+			current=STUDIO.instantiate()
+			current.look=journal.look
+			current.colour=journal.colour
+			current.reduced_motion=journal.reduced_motion
+		CINEMA:
+			current=STORY.instantiate()
+			current.earned=did_finish
+			current.look=journal.look
+			current.finished.connect(_movie_end)
+		_:
+			_selected=id
+			current=ACTIVITIES[id].instantiate()
+			current_round=journal.marks[id]%Journal.LENGTHS[id]
+			current.start_index=current_round
+			current.reduced_motion=journal.reduced_motion
+			if id==0:
+				current.hosted=true
+				current.activity_finished.connect(_finished)
+			else:
+				current.finished.connect(_finished)
+				if id in [1,2]:
+					current.shapes=id==2
+				if id in [4,5]:
+					current.phonics=id==5
+					current.sound=journal.sound
+					current.look=journal.look
+			current.round_completed.connect(_completed)
+			current.placed.connect(_click)
 	$Stage.add_child(current)
+	if id==VILLAGE and not _discoveries.is_empty():
+		current.restore_friends(_discoveries)
+	if id==VILLAGE and _resume:
+		_resume=false
+		current.restore_position(_location)
+	if id==0:
+		Dress.dress(current.cove.insects[0],journal.look)
+	elif id in [1,2]:
+		Dress.dress(current.companion,journal.look)
+	elif id==3:
+		Dress.dress(current.pond.friend,journal.look)
 
 
 func _transition(to: int) -> void:
@@ -130,60 +234,108 @@ func _process(dt: float) -> void:
 	clock += dt
 	sparkle = maxf(0,sparkle-dt)
 	if _fade!=0:
-		var amount := dt*(14.0 if journal.reduced_motion else 4.6)
+		var amount := dt*(14.0 if journal.reduced_motion else 5.4)
 		if _fade>0:
 			_fade = minf(1.0,_fade+amount)
 			if _fade>=1.0:
 				_show(_next)
+				current.process_mode=Node.PROCESS_MODE_DISABLED
 				_fade = -1.0
 		else:
 			_fade = minf(0.0,_fade+amount)
+			if _fade==0.0:
+				current.process_mode=Node.PROCESS_MODE_INHERIT
 	hud.queue_redraw()
 
 
 func _cancel() -> void:
 	_finger = NONE
 	_target = -1
-	if activity<0 and is_instance_valid(current):
+	if activity==MENU and is_instance_valid(current):
 		current.selected = -1
 
 
 func _at(p: Vector2) -> int:
+	if activity==CINEMA:
+		return 10
+	if activity==STYLE:
+		if p.distance_to(Vector2(94,73))<64:
+			return 11
+		if absf(p.y-Studio.SAVE.y)<46 and absf(p.x-Studio.SAVE.x)<152:
+			return 15
+		for i in 6:
+			if p.distance_to(Studio.spot(i))<88:
+				return 20+i
+		for i in Dress.COLOURS.size():
+			if p.distance_to(Studio.chip(i))<47:
+				return 30+i
+		if p.distance_to(Studio.PREVIEW)<165:
+			return 16
+		return -1
+	if activity==VILLAGE:
+		if p.distance_to(HINT)<79:
+			return 12
+		if p.distance_to(UNDO)<80:
+			return 11
+		return -1
 	if activity>=0:
 		if p.distance_to(HOME)<61:
-			return 4
+			return 11
 		if activity!=0 and p.distance_to(UNDO)<65:
-			return 5
+			return 13
 		if activity!=0 and p.distance_to(HINT)<65:
-			return 6
+			return 14
 		return -1
 	if p.distance_to(SOUND)<61:
 		return 7
-	if absf(p.y-640)<46:
-		if absf(p.x-MOTION.x)<137:
+	if absf(p.x-MOTION.x)<141:
+		if absf(p.y-MOTION.y)<40:
 			return 8
-		if absf(p.x-ECO.x)<137:
+		if absf(p.y-ECO.y)<40:
 			return 9
-		if absf(p.x-CONTINUE.x)<145:
+	if absf(p.y-587)<61:
+		if absf(p.x-OUTFIT.x)<133:
+			return 12
+		if absf(p.x-CONTINUE.x)<201:
 			return 10
-	for i in 4:
+	for i in ACTIVITIES.size():
 		var v: Vector2 = p-Islands.CENTRES[i]
-		if absf(v.x)<=137 and v.y>=-145 and v.y<=173:
+		if absf(v.x)<=97 and v.y>=-117 and v.y<=129:
 			return i
 	return -1
 
 
 func _activate(id: int) -> void:
-	if id in [0,1,2,3,10]:
+	if id>=0 and id<ACTIVITIES.size():
+		_enter(id)
+	elif id==10:
 		_click()
-		_transition(_selected if id==10 else id)
-	elif id==4:
+		if activity==CINEMA:
+			_movie_end()
+		else:
+			_explore()
+	elif id==11:
 		_click()
-		_transition(-1)
-	elif id==5:
+		_back()
+	elif id==12:
+		_outfit()
+	elif id==13:
 		current.undo()
-	elif id==6:
+	elif id==14:
 		current.request_hint()
+	elif activity==STYLE and id>=15:
+		_click()
+		if id==15:
+			journal.look=current.look
+			journal.colour=current.colour
+			saved=journal.save()
+			_back()
+		else:
+			if id>=30:
+				current.colour=id-30
+			elif id>=20:
+				current.look=id-20
+			current.refresh()
 	elif id in [7,8,9]:
 		match id:
 			7:
@@ -206,12 +358,26 @@ func _input(event: InputEvent) -> void:
 	if _fade!=0:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode==KEY_ESCAPE and activity>=0:
-			_transition(-1)
-		elif activity<0 and event.keycode>=KEY_1 and event.keycode<=KEY_4:
-			_activate(event.keycode-KEY_1)
-		elif activity<0 and event.keycode in [KEY_ENTER,KEY_SPACE]:
+		var key: int=event.keycode
+		if key==KEY_ESCAPE:
+			_back()
+		elif activity==MENU and key>=KEY_1 and key<=KEY_6:
+			_enter(key-KEY_1)
+		elif activity in [MENU,CINEMA] and key in [KEY_ENTER,KEY_SPACE]:
 			_activate(10)
+		elif activity==MENU and key==KEY_C:
+			_outfit()
+		elif activity==STYLE:
+			if key>=KEY_1 and key<=KEY_6:
+				_activate(20+key-KEY_1)
+			elif key in [KEY_ENTER,KEY_SPACE]:
+				_activate(15)
+			elif key in [KEY_LEFT,KEY_RIGHT]:
+				_activate(30+posmod(current.colour+(1 if key==KEY_RIGHT else -1),Dress.COLOURS.size()))
+		elif activity==MENU and key==KEY_R:
+			_after_movie=VILLAGE
+			_spawn=-1
+			_transition(CINEMA)
 		return
 	if event is InputEventScreenTouch:
 		if event.canceled:
@@ -228,7 +394,7 @@ func _point(p: Vector2, finger: int, pressed: bool) -> void:
 	if pressed and _finger==NONE and target>=0:
 		_finger = finger
 		_target = target
-		if activity<0 and target<4:
+		if activity==MENU and target<6:
 			current.selected = target
 	elif not pressed and _finger==finger:
 		var click := _target==target

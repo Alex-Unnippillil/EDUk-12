@@ -1,0 +1,17 @@
+{
+  "id": "k.english.literacy",
+  "version": 1,
+  "locale": "en-CA",
+  "activities": {
+    "grove": "literacy.alphabet.match_case",
+    "safari": "literacy.phonics.initial_sound"
+  },
+  "rounds": [
+    { "id": "sun",   "letter": "S", "grove": ["m", "s"],      "safari": ["s", "m"] },
+    { "id": "moon",  "letter": "M", "grove": ["m", "s"],      "safari": ["f", "m"] },
+    { "id": "fish",  "letter": "F", "grove": ["s", "m", "f"], "safari": ["s", "f", "m"] },
+    { "id": "leaf",  "letter": "L", "grove": ["l", "f", "s"], "safari": ["m", "a", "l"] },
+    { "id": "apple", "letter": "A", "grove": ["n", "a", "l"], "safari": ["a", "l", "f"] },
+    { "id": "nest",  "letter": "N", "grove": ["a", "m", "n"], "safari": ["m", "s", "n"] }
+  ]
+}

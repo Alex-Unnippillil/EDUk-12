@@ -17,9 +17,9 @@ const LAMPS := [
 ]
 var _water: ShaderMaterial
 var _beds: Array[Node3D] = []
-var _motes: MultiMesh
-var _petals: MultiMesh
-var _wisps: MultiMesh
+var _motes: Decorations
+var _petals: Decorations
+var _wisps: Decorations
 var _seconds := 0.0
 
 
@@ -66,20 +66,44 @@ func _light_bay(bay: Node) -> void:
 		sky.environment.background_color = Color("89bada")
 
 
-func _instances(label: String, count: int, mesh: Mesh) -> MultiMesh:
-	var batch := MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.mesh = mesh
-	batch.instance_count = count
+# WebGL 2 can reuse stale instance buffers when changing islands. For these
+# small decorative sets the browser can share a mesh across ordinary nodes.
+# Native builds keep a single MultiMesh draw for each set.
+class Decorations:
+	var batch: MultiMesh
+	var items: Array[MeshInstance3D] = []
+
+	func place(index: int, pose: Transform3D) -> void:
+		if batch:
+			batch.set_instance_transform(index, pose)
+		else:
+			items[index].transform = pose
+
+
+func _instances(label: String, count: int, mesh: Mesh) -> Decorations:
+	var group := Decorations.new()
+	if OS.has_feature("web"):
+		for i in count:
+			var item := MeshInstance3D.new()
+			item.name = label + str(i)
+			item.mesh = mesh
+			item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(item)
+			group.items.append(item)
+		return group
+	group.batch = MultiMesh.new()
+	group.batch.transform_format = MultiMesh.TRANSFORM_3D
+	group.batch.mesh = mesh
+	group.batch.instance_count = count
 	var display := MultiMeshInstance3D.new()
 	display.name = label
-	display.multimesh = batch
+	display.multimesh = group.batch
 	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(display)
-	return batch
+	return group
 
 
-func _batch(label: String, count: int, tint: Color) -> MultiMesh:
+func _batch(label: String, count: int, tint: Color) -> Decorations:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = tint
@@ -118,7 +142,7 @@ func _lantern_halations() -> void:
 	for i in LAMPS.size():
 		var size := 1.28 if i < 3 else 2.64
 		var basis := Basis(Vector3.RIGHT, -0.42).scaled(Vector3.ONE * size)
-		lights.set_instance_transform(i, Transform3D(basis, LAMPS[i] + Vector3(0, 0.1, 0.31)))
+		lights.place(i, Transform3D(basis, LAMPS[i] + Vector3(0, 0.1, 0.31)))
 
 
 func _process(delta: float) -> void:
@@ -141,7 +165,7 @@ func _draw_motion() -> void:
 		var pos := Vector3(x + sin(t * 0.65 + phase) * 0.41,
 			1.04 + sin(t * 0.83 + phase) * 0.42, -7.21 + 0.54 * cos(t * 0.57 + phase))
 		var size := 0.024 + 0.016 * sin(t * 1.51 + phase)
-		_motes.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), pos))
+		_motes.place(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), pos))
 	for i in PETALS:
 		var phase := i * 1.73
 		var life := fposmod(t * 0.105 + phase, 1.0)
@@ -151,9 +175,9 @@ func _draw_motion() -> void:
 		var size := 0.076 * sin(life * PI)
 		var basis := Basis.from_scale(Vector3(1, 0.31, 0.67) * size)
 		basis = basis.rotated(Vector3.FORWARD, t * 1.61 + phase)
-		_petals.set_instance_transform(i, Transform3D(basis, pos))
+		_petals.place(i, Transform3D(basis, pos))
 	for i in WISPS:
 		var age := fposmod(t * 0.22 + float(i) / WISPS, 1.0)
 		var pos := Vector3(-3.79 + 0.58 * age * age, 2.33 + 1.26 * age, -9.72)
 		var size := (0.088 + 0.14 * age) * sin(age * PI)
-		_wisps.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), pos))
+		_wisps.place(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), pos))

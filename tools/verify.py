@@ -20,10 +20,12 @@ SUITES = (
     "tests/view_test.gd",
     "tests/workshop_test.gd",
     "trail/tests/trail_test.gd",
+    "literacy/tests/literacy_test.gd",
+    "village/tests/village_test.gd",
     "tests/flow_test.gd",
 )
-CONTENT = {"content/k_ferry.json", "content/patterns.json", "content/shapes.json"}
-IMPORTED = {"audio/drop.wav", "audio/spark.wav", "models/firefly.glb",
+CONTENT = {"content/k_ferry.json", "content/patterns.json", "content/shapes.json", "content/literacy.json"}
+IMPORTED = {"village/art/village.glb", "audio/drop.wav", "audio/spark.wav", "models/firefly.glb",
             "models/jade.glb", "models/coral.glb", "models/shore.glb", "fonts/Nunito_700Bold.ttf"}
 
 
@@ -84,7 +86,7 @@ def main():
     if not re.search(r"\b4\.8(?:\.|\s|$)", version):
         raise RuntimeError("Use Godot 4.8. Set GODOT to its absolute executable path.")
     godot("Import editor resources", "--import", timeout=360)
-    discovered = {p.relative_to(GAME).as_posix() for folder in ("tests", "trail/tests")
+    discovered = {p.relative_to(GAME).as_posix() for folder in ("tests", "trail/tests", "village/tests", "literacy/tests")
                   for p in (GAME / folder).rglob("*_test.gd")}
     suites = list(SUITES) + sorted(discovered.difference(SUITES))
     for suite in suites:

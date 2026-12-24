@@ -4,7 +4,9 @@ const Toys = preload("res://world/toys.gd")
 const Actor = preload("res://world/firefly_actor.gd")
 const PIP = preload("res://models/firefly.glb")
 const JADE = preload("res://models/jade.glb")
-const CENTRES = [Vector2(211,383),Vector2(497,349),Vector2(783,349),Vector2(1069,383)]
+const CENTRES = [Vector2(145,338),Vector2(343,306),Vector2(541,286),Vector2(739,286),Vector2(937,306),Vector2(1135,338)]
+const Dress = preload("res://app/wardrobe.gd")
+var look := 0
 var islands: Array[Node3D] = []
 var reduced_motion := false
 var actor := Actor.new()
@@ -43,6 +45,7 @@ func _ready() -> void:
 				pilot=PIP.instantiate()
 				group.add_child(pilot)
 				pilot.scale=Vector3.ONE*86
+				Dress.dress(pilot,look)
 				actor.setup(pilot)
 			1:
 				for j in 3:
@@ -70,17 +73,33 @@ func _ready() -> void:
 					else:
 						Toys.piece(group_pad,"flower",Vector3(0,28,26),42)
 						Toys.ball(group_pad,Vector3(0,28,37),Vector3(13,13,10),Toys.GOLD)
+			4:
+				for j in 2:
+					var step := Vector3(j*83-40,23+j*20,j*31)
+					Toys.piece(group,"square",step,64,"#ff6b5d" if j==0 else "#35bead",0.42)
+					preload("res://literacy/letter_tiles.gd").make(group,"A" if j==0 else "a",step+Vector3(0,7,22),0.79,Toys.PALE)
+			5:
+				for j in 10:
+					var angle := TAU*j/10
+					var petal := Toys.piece(group,"triangle",Vector3(sin(angle),cos(angle),0)*71+Vector3(0,59,0),18,"#ffb125")
+					petal.rotation.z=-angle
+				Toys.piece(group,"circle",Vector3(0,59,16),56,"#ffcd25")
+				for side in [-1,1]:
+					Toys.ball(group,Vector3(18*side,62,32),Vector3(6,9,5),Toys.DARK)
+					Toys.ball(group,Vector3(30*side,47,32),Vector3(10,6,3),"#ff8068")
+				for j in 7:
+					Toys.ball(group,Vector3((j-3)*3,42+0.55*(j-3)*(j-3),32),Vector3.ONE*3,Toys.DARK)
 	_process(0.0)
 
 
 func _process(dt: float) -> void:
 	timer += dt
-	for i in 4:
+	for i in CENTRES.size():
 		var wave := 0.0 if reduced_motion else sin(timer*1.93+i)
 		islands[i].position=cam.project_position(CENTRES[i]+Vector2(0,5*wave),14.9)
 		islands[i].rotation.y = 0.032*wave
 		var s := 14.9 * 2.0*tan(deg_to_rad(cam.fov*0.5))/720
-		islands[i].scale = Vector3.ONE*s*(0.93 if selected==i else 1.0)
+		islands[i].scale = Vector3.ONE*s*(0.62 if selected==i else 0.71)
 	var lift := 0.0 if reduced_motion else sin(timer*2.6)
 	pilot.position = Vector3(0,64+6*lift,10)
 	pilot.rotation.x=0.3

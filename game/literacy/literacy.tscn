@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://world/bay.tscn" id="1"]
+[ext_resource type="Script" path="res://literacy/literacy.gd" id="2"]
+
+[node name="Literacy" type="Node3D"]
+script = ExtResource("2")
+
+[node name="Bay" parent="." instance=ExtResource("1")]
+
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+volume_db = -1.0
