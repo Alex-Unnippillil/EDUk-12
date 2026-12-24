@@ -14,7 +14,8 @@ const WINGS = preload("res://village/wings.gdshader")
 const MOTES = preload("res://village/motes.gdshader")
 const RESIDENTS := [Vector2(-5.60,3.32), Vector2(5.64,3.32), Vector2(3.58,.26)]
 const MEETING_SPOTS := [Vector2(-3.84,3.08),Vector2(3.91,3.08),Vector2(1.84,.1)]
-const TITLES := ["Firefly Ferry","Pattern Pier","Shape Studio","Lily Trail","Letter Grove","Sound Safari"]
+const Festival = preload("res://festival/festival.gd")
+const TITLES := Festival.ROOMS
 const GATES := [
 	Vector2(0,6.28), Vector2(-9.75,0), Vector2(0,-6.1),
 	Vector2(9.75,0), Vector2(-6.66,-4.35), Vector2(6.66,-4.35)
@@ -39,6 +40,7 @@ var progress: Array = []
 var spawn_index := -1
 var near_index := -1
 var near_friend := -1
+var chapters := [0,0,0,0,0,0]
 var quest_marks: Array = [0,0,0]
 var residents: Array[Friend] = []
 var _shade := ShaderMaterial.new()
@@ -91,6 +93,10 @@ func _ready() -> void:
 		var ring := _make_ring(.86,.96,"#fff292" if _has_progress(i) else "#fff7ca")
 		ring.position = _ground(GATES[i],.152)
 		pads.append(ring)
+		if chapters[i]==4:
+			var prize:=Festival.lantern(self,i,true)
+			prize.position=ring.position+Vector3(.88,1.22,0)
+			prize.scale=Vector3.ONE*.71
 	_make_garden()
 	visit(spawn_index)
 	_pose(0.0)

@@ -1,11 +1,12 @@
 extends RefCounted
-## Local settings, stars and friendship badges. No personal information.
+## Local settings, stars, friendship badges and lanterns. No personal information.
 const NAMES := ["ferry","pattern","shapes","trail","letters","sounds"]
 const LENGTHS := [5,6,6,6,26,26]
 const CAP := 75
 const AVAILABLE := 0
 const ACTIVE := 1
 const DONE := 2
+var chapters := [0,0,0,0,0,0] # 0 unvisited, 1–3 next task, 4 lantern lit
 var quests := [AVAILABLE, AVAILABLE, AVAILABLE]
 var letters := [0,0]  # One bit per content row for each of the two literacy activities.
 var path := "user://lantern-v1.json"
@@ -52,6 +53,17 @@ func complete(activity: int, index: int) -> bool:
 	return true
 
 
+func lamps() -> int:
+	return chapters.count(4)
+
+
+func advance(room:int,step:int) -> bool:
+	if room<0 or room>=chapters.size() or step!=chapters[room]+1 or step>4:
+		return false
+	chapters[room]=step
+	return true
+
+
 func _browser_store():
 	if OS.has_feature("web") and path=="user://lantern-v1.json":
 		return JavaScriptBridge.get_interface("lanternJournal")
@@ -61,7 +73,7 @@ func _browser_store():
 func save() -> bool:
 	if path.is_empty():
 		return true
-	var state := {"version":3,"quests":quests,"letters":letters,"look":look,"colour":colour,"intro":intro_seen,"counts":{},"reduced_motion":reduced_motion,"sound":sound,"eco":eco}
+	var state := {"version":4,"chapters":chapters,"quests":quests,"letters":letters,"look":look,"colour":colour,"intro":intro_seen,"counts":{},"reduced_motion":reduced_motion,"sound":sound,"eco":eco}
 	for i in NAMES.size():
 		state.counts[NAMES[i]]=marks[i]
 	var encoded := JSON.stringify(state)
@@ -100,7 +112,7 @@ func _decode(encoded: String) -> Dictionary:
 	if parser.parse(encoded)!=OK:
 		return {}
 	var v: Variant = parser.data
-	if not v is Dictionary or (v.get("version")!=1 and v.get("version")!=2 and v.get("version")!=3) or not v.get("counts") is Dictionary:
+	if not v is Dictionary or (v.get("version")!=1 and v.get("version")!=2 and v.get("version")!=3 and v.get("version")!=4) or not v.get("counts") is Dictionary:
 		return {}
 	# Preserve all four earlier checkpoints and settings when upgrading from 0.2.
 	if v.version == 1:
@@ -126,6 +138,13 @@ func _decode(encoded: String) -> Dictionary:
 			return {}
 		v.letters=[(1<<int(v.counts.letters))-1,(1<<int(v.counts.sounds))-1]
 		v.quests=[AVAILABLE,AVAILABLE,AVAILABLE]
+	if v.version<4:
+		v.chapters=[0,0,0,0,0,0]
+	if not v.get("chapters") is Array or v.chapters.size()!=6:
+		return {}
+	for step in v.chapters:
+		if typeof(step) not in [TYPE_FLOAT,TYPE_INT] or step<0 or step>4 or step!=int(step):
+			return {}
 	if not v.get("quests") is Array or v.quests.size()!=3 or not v.get("letters") is Array or v.letters.size()!=2:
 		return {}
 	for mark in v.quests:
@@ -161,6 +180,7 @@ func restore() -> void:
 		return
 	for i in NAMES.size():
 		marks[i] = int(state.counts[NAMES[i]])
+		chapters[i]=int(state.chapters[i])
 	for i in 2:
 		letters[i]=int(state.letters[i])
 	for i in 3:

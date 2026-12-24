@@ -27,3 +27,6 @@ export_credentials.cfg
 .idea/
 .DS_Store
 Thumbs.db
+
+# Blender Python helper imports
+__pycache__/

@@ -4,6 +4,7 @@ const FACE := preload("res://fonts/Nunito_700Bold.ttf")
 const MINT := Color("#9df5c7")
 const CORAL := Color("#ff8261")
 const DARK := Color("#082939")
+const Festival = preload("res://festival/festival.gd")
 const Visit = preload("res://app/visit.gd")
 const MAP = preload("res://app/islands.gd")
 const Dress = preload("res://app/wardrobe.gd")
@@ -106,8 +107,9 @@ func _map() -> void:
 		_label(p-Vector2(24,0),"Less motion" if i==0 else "Battery saver",22,CREAM)
 		draw_line(p+Vector2(70,0),p+Vector2(99,0),MINT if on else Color("#537888"),25,true)
 		draw_circle(p+Vector2(99 if on else 70,0),12,GOLD if on else CREAM,true,-1,true)
+	_room_button(Festival.MENU_LAMPS,326,57)
 	if not view.saved:
-		_label(Vector2(640,698),"Progress could not be saved",19,CREAM,5)
+		_label(Vector2(255,682),"Progress could not be saved",20,CREAM,5)
 
 
 func _style_button(point: Vector2, w: float, h: float) -> void:
@@ -137,7 +139,37 @@ func _studio() -> void:
 	_label(Studio.SAVE,"Wear it!",34,INK)
 
 
+func _room_button(p:Vector2,w:int,h:int) -> void:
+	_pill(p,w,h,INK,GOLD)
+	_star(p-Vector2(w*.36,0),18,GOLD)
+	_label(p+Vector2(18,0),"Rooms   %d / 6"%view.journal.lamps(),26,CREAM)
+
+
+func _rooms() -> void:
+	_pill(Festival.DOOR,170,73,INK,CREAM)
+	_label(Festival.DOOR,"‹  Back",27,CREAM)
+	_label(Vector2(640,55),"Village rooms",51,CREAM,10)
+	for i in 6:
+		var p:=Festival.portrait(i)+Vector2(0,97)
+		var progress:int=view.journal.chapters[i]
+		var tint:=Color(Festival.TINT[i])
+		_pill(p,341,65,INK,GOLD if progress==4 else tint)
+		_label(p-Vector2(0,10),Festival.CAST[i]+"  •  "+Festival.ROOMS[i],23,CREAM)
+		_pips(p+Vector2(0,16),3,maxi(0,progress-1),progress-1)
+	var count:int=view.journal.lamps()
+	var unlocked:=count==6
+	_pill(Festival.LIST_PLAY,449,84,GOLD if unlocked else INK,CREAM if unlocked else GOLD)
+	_label(Festival.LIST_PLAY,"Play the parade  ›" if unlocked else "Lantern parade   %d / 6"%count,32,INK if unlocked else GOLD)
+
+
+func _parade() -> void:
+	_label(Vector2(640,62),"Six lanterns, six friends!",48,GOLD,10)
+	_pill(Vector2(640,652),354,88,GOLD,CREAM)
+	_label(Vector2(640,652),"Back  ›",36,INK)
+
+
 func _village() -> void:
+	_room_button(Festival.LANTERN,242,73)
 	_pill(Vector2(107,74),154,73,INK,GOLD)
 	_label(Vector2(107,74),"Map",27,CREAM)
 	_pill(view.FRIENDS,285,75,INK,MINT)
@@ -225,6 +257,13 @@ func _draw() -> void:
 		_village()
 	elif view.activity==view.CINEMA:
 		_cinema()
+	elif view.activity==view.ALBUM:
+		_rooms()
+	elif view.activity==view.PARADE:
+		_parade()
+	elif view.activity==view.ROOM:
+		if not view.saved:
+			_label(Vector2(640,701),"Progress could not be saved",19,CREAM,6)
 	elif view.activity==view.BOOK:
 		_book()
 	elif view.activity==view.QUEST:

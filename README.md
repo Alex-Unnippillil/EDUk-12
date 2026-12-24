@@ -2,23 +2,26 @@
 
 **[Play Lantern Cove on GitHub Pages](https://alex-unnippillil.github.io/EDUk-12/)**
 
-Help Poppy gather carrots, sort honey jars for Maple and lead Sunny’s ducklings home. Fly freely with Pip, collect five butterflies or choose a lesson from the island map. **Version 0.4.0 has 75 kindergarten rounds and three replayable friendship quests.**
+**Lantern Cove 0.5.0** brings a lantern parade to the village. Fly with Pip into six furnished rooms, help six new neighbours and watch their lanterns rise over the water. The new stories add **18 stages** to the existing 75 kindergarten rounds and three outdoor friendship quests.
 
-![Maple, Poppy and Sunny in Lantern Cove, rendered from the game models](docs/web-cover.jpg)
+![Ollie, Mittens, Rusty, Fern, Luna and Tavi in the room selector](docs/village-rooms.png)
 
 ## Start playing
 
-Open the [game](https://alex-unnippillil.github.io/EDUk-12/) in a browser with WebGL 2 and WebAssembly. Allow the first download to finish. Turn a phone sideways. Select **Explore village** for the animated arrival, or tap an island to go directly to a game. There is no account, timer, advertising or in-game purchase.
+Open the [game](https://alex-unnippillil.github.io/EDUk-12/) in a browser with WebGL 2 and WebAssembly. Allow the first download to finish. Turn a phone sideways. For a quick first visit, choose **Rooms → Ferry Post → Meet Ollie → Play**. Count the dots on the parcel and tap the matching number. Choose **Explore village** for the animated arrival, or tap any island to jump straight into a lesson. There is no account, timer, advertising or in-game purchase.
 
 | In the game | Touch or mouse | Keyboard |
 | --- | --- | --- |
 | Island map | Select an island, Explore village or Outfit | 1–6 for activities, Enter to explore, C for outfits |
 | Village | Tap a path, drag to steer or select a destination sign. Press the gold button near the door. | Arrows or WASD to fly, 1–6 to approach a destination, E or Enter to enter |
+| Rooms | Tap **Rooms** on the map or in the village and pick a character. | B opens Rooms, then 1–6 choose a resident. |
+| Inside a room | Tap the floor or drag to fly. Tap sparkling objects, talk to the resident or choose the original island lesson at the bottom right. | Arrows or WASD to fly, 1–3 for objects, Enter to talk, L for the lesson, F for Rooms. |
+| Room stories | Choose Play or Resume. Tap a piece. Try the bulb for a hint. Home returns to the room. | Enter continues. Number keys choose pieces in reading order. Space offers help or repeats a story. R repeats a cue. Backspace undoes a move. |
 | Village friends | Tap a resident and use the meeting button, or open **Friends** at the top of the village. | 7–9 approach a friend, Enter talks. F opens Friends, then 1–3 choose a portrait. |
 | Friend request | Tap the speaker or character to hear the request again. Select **Let’s help!** | Space repeats the request, Enter continues. |
 | A–Z | Open A–Z in either literacy game. Tap any letter. Stars mark ones already earned. | Tab opens the picker. Type a letter. |
 | Outfit studio | Pick a look and a colour. Tap Pip to spin. **Wear it!** saves. The back arrow cancels. | 1–6 to try looks, left and right change colour, Enter saves |
-| Cutscenes | Tap anywhere to skip | Space or Enter skips. R on the island map replays the arrival. |
+| Arrival and island celebrations | Tap anywhere to skip | Space or Enter skips. R on the island map replays the arrival. |
 | Return | Home leaves an activity. Map leaves the village. | Esc |
 
 ![Pip arriving by boat during the opening cutscene](docs/arrival.png)
@@ -27,7 +30,30 @@ Pip can wear six looks with five colour choices. Find the butterflies around the
 
 ![Pip wearing a star above a blue bow, with six looks and five colour choices](docs/outfits.png)
 
-## Meet the neighbours
+## Light the lantern parade
+
+Each room has three sparkling discoveries. Find all three to hang a garland. The objects and Pip’s location stay in memory during this visit. The story works even if you skip the search.
+
+| Room and host | Game | What the child does |
+| --- | --- | --- |
+| Ferry Post • Ollie the otter | Parcel Post | Count two, four and five dots and pick the matching numeral. |
+| Button Loft • Mittens the cat | Button Pairs | Turn over buttons to find matching shapes. The board grows from two to four pairs. |
+| Mill Bakery • Rusty the fox | Muffin Mix | Count the empty spaces in a tray of five and pick enough muffins to fill them. |
+| Lotus Garden • Fern the frog | Grow a Garden | Arrange a seed, sprout and flower in growth order. |
+| Book Nook • Luna the owl | Missing Letters | Listen for the missing letter in **cat**, **box** and **jam**. With sound off, match against the printed word. |
+| Tiger Den • Tavi the tiger | Copy the Dance | Watch a sequence of two to four shapes, then repeat it. Use **Watch** to see it again. There is no deadline. |
+
+Each completed stage saves immediately. After three stages a lantern lights beside the village entrance. Finish the six stories in any order and choose **Parade** to see the friends together. **Rooms → Play the parade** replays the finale. You can replay the games without losing a lantern. Stars, friendship keepsakes and lanterns have separate progress counters.
+
+| Inside the village | A story with Pip |
+| --- | --- |
+| ![Explore the bakery with Rusty](docs/mill-bakery.png) | ![Ollie gives Pip a parcel to count](docs/ollie-story.png) |
+
+![Six neighbours on their floats with Pip above the water](docs/lantern-parade.png)
+
+These screenshots show the WebGL game running in Chromium.
+
+## Meet the outdoor neighbours
 
 ![The three selectable 3D characters on the Friends screen in Chromium](docs/friends.png)
 
@@ -68,7 +94,7 @@ Use the light bulb for help. Undo can revise an in-progress move. Each completed
 
 ## Development
 
-Open `game/project.godot` with [Godot 4.8 Standard](https://godotengine.org/download/archive/4.8-stable/), let assets import and press **F5**. Alternatively, download the [source ZIP](https://github.com/Alex-Unnippillil/EDUk-12/archive/refs/heads/main.zip). Run `python3 tools/verify.py --packs` for the eight suites and both mobile resource checks.
+Open `game/project.godot` with [Godot 4.8 Standard](https://godotengine.org/download/archive/4.8-stable/), let assets import and press **F5**. Alternatively, download the [source ZIP](https://github.com/Alex-Unnippillil/EDUk-12/archive/refs/heads/main.zip). Run `python3 tools/verify.py --packs` for the nine suites and both mobile resource checks.
 
 - [Local setup, GitHub Pages and native builds](SETUP.md)
 - [Architecture, content authoring and curriculum](docs/ARCHITECTURE.md)
@@ -80,4 +106,4 @@ The Android and iOS presets contain example identifiers. Signed builds, phone pe
 
 ## Credits
 
-The project uses the [Godot Engine](https://godotengine.org/license/) and [Nunito Bold](game/fonts/OFL.txt) by the Nunito Project Authors under the SIL Open Font License 1.1. The game effects and 26 spoken word prompts and six quest lines were generated with OpenAI Sound and edited for use in the game. Art generators are in [tools](tools/) and [village/art](game/village/art/). No project-wide licence has been selected. See the [Godot licence and third-party notices](https://godotengine.org/license/) and [distribution guide](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html).
+The project uses the [Godot Engine](https://godotengine.org/license/) and [Nunito Bold](game/fonts/OFL.txt) by the Nunito Project Authors under the SIL Open Font License 1.1. OpenAI Sound generated the game effects, 26 alphabet prompts, six outdoor quest lines and 16 room and parade clips. The recordings were edited for use in the game. Art generators are in [tools](tools/), [village/art](game/village/art/) and [festival/art](game/festival/art/). No project-wide licence has been selected. See the [Godot licence and third-party notices](https://godotengine.org/license/) and [distribution guide](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html).

@@ -19,7 +19,7 @@ python3 tools/verify.py --packs
 
 Omit `--packs` for import and headless tests only. The full run also checks the Android and iOS export logs for curriculum JSON, imported models and sound effects, rejects packaged tests and boots both resource packs from `build/`. The PCK files contain game data. Complete the hardware checks below using installed native builds.
 
-The Pages workflow runs [check_pages.cjs](../tools/check_pages.cjs) after deployment. It opens the published page in a fresh Chrome profile, uses touch input to select an outfit, enters the village, answers two new activities and checks the saved results after reload. For local reproduction, install Playwright Core 1.62.1 in a temporary directory and set NODE_PATH to that directory’s node_modules. With Chrome installed, run `node tools/check_pages.cjs http://127.0.0.1:8080/` against a locally served web export. CHROME_BIN optionally selects a custom Chrome executable.
+The Pages workflow runs [check_pages.cjs](../tools/check_pages.cjs) after deployment. It opens the published page in a fresh Chrome profile, uses touch input to select an outfit, enters the village, answers both literacy activities and checks the saved results after reload. It then visits Ferry Post, plays the first stage, verifies the checkpoint and exits to the village. For local reproduction, install Playwright Core 1.62.1 in a temporary directory and set NODE_PATH to that directory’s node_modules. With Chrome installed, run `node tools/check_pages.cjs http://127.0.0.1:8080/` against a locally served web export. CHROME_BIN optionally selects a custom Chrome executable.
 
 ## Platform pass
 
@@ -46,6 +46,15 @@ The Pages workflow runs [check_pages.cjs](../tools/check_pages.cjs) after deploy
 | Lily Trail · 6 | Tap a pad, try open water with a direction button, then follow a hint. Queue arrows, undo before launch and run a partial route. | Each arrow moves one pad. A blocked direction offers guidance. The flower ends the round once. |
 | Letter Grove · 26 | Match uppercase to lowercase by tapping, dragging and using number keys. Try the wrong answer, a cancelled drag and undo. | The first two rounds offer two choices, then three. Wrong answers can be retried. |
 | Sound Safari · 26 | Listen to all 26 words. Check the Q before U in queen and the final X in box. Replay the picture, leave while the narrator speaks and retry muted. | The voice stops on exit or a correct answer. The written cue is available with sound off. |
+
+## Interiors and lanterns
+
+- [ ] Enter each door and travel directly from Rooms. Drag Pip to each corner, release and switch apps mid-drag. Look for stuck motion or props hidden by the room controls. Try all three discoveries. Check the label, garland and return position after leaving a lesson.
+- [ ] Play all six introductions and endings with sound on and off. Check framing in every outfit. Replay the narration, skip mid-line and listen for speech continuing into another scene.
+- [ ] Complete all three stages per room. Retry a mismatch, undo a pair, count the empty muffin wells, put the sprout second and replay the longest dance. Check the digits and all three printed word clues in silent play.
+- [ ] Close during the first success animation and confirm Resume starts at step two. Reload a version 3 save and check stars, letters, outfit, badges and preferences before and after the upgrade.
+- [ ] After five lamps, verify that the parade stays locked. Earn the sixth and check that six friends wave and the lanterns rise. Replay with Less motion. Confirm the finale can be closed, reopened and replayed without changing the journal.
+- [ ] Compare frame time, memory and heat with Battery saver on and off during repeated travel between the garden, eight-button board and parade. Record screen dimensions, 3D scale and any frame stalls when a room first appears.
 
 ## Friendship quests and free letter selection
 

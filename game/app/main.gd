@@ -32,6 +32,10 @@ const BOOK := -5
 const QUEST := -6
 const PLAY := -7
 const ALPHABET := -8
+const ROOM := -9
+const ALBUM := -10
+const PARADE := -11
+const Guide = preload("res://festival/festival.gd")
 const AZ := Vector2(823,65)
 const FRIENDS := Vector2(640,74)
 const CARD = preload("res://app/visit.tscn")
@@ -53,6 +57,11 @@ var _selected := 0
 var _source := MENU
 var _studio_from := MENU
 var _after_movie := VILLAGE
+var _room_id := 0
+var _album_from := MENU
+var _parade_from := ALBUM
+var _room_points := {}
+var _found := [0,0,0,0,0,0]
 var _spawn := -1
 var _resume := false
 var _location := Vector3.ZERO
@@ -158,6 +167,48 @@ func _enter(id:int) -> void:
 	_transition(id)
 
 
+func _open_room(id:int) -> void:
+	if _fade or id<0 or id>=Guide.ROOMS.size():
+		return
+	_room_id=id
+	_spawn=id
+	_resume=false
+	_click()
+	_transition(ROOM)
+
+
+func _rooms() -> void:
+	if _fade:
+		return
+	_album_from=activity
+	if activity==VILLAGE:
+		_location=current.get_player_position()
+		_resume=true
+	_click()
+	_transition(ALBUM)
+
+
+func _parade() -> void:
+	if journal.lamps()!=6 or _fade:
+		return
+	_parade_from=activity
+	_click()
+	_transition(PARADE)
+
+
+func _checkpoint(step:int) -> void:
+	if journal.advance(_room_id,step):
+		saved=journal.save()
+		if step>1 and journal.sound:
+			$Twinkle.play()
+
+
+func _exit_room() -> void:
+	_spawn=_room_id
+	_resume=false
+	_transition(VILLAGE)
+
+
 func _outfit() -> void:
 	if _fade:
 		return
@@ -210,7 +261,13 @@ func _choose_letter(i: int) -> void:
 func _back() -> void:
 	if _fade:
 		return
-	if activity==CINEMA:
+	if activity==ROOM:
+		current.back()
+	elif activity==ALBUM:
+		_transition(_album_from)
+	elif activity==PARADE:
+		_transition(_parade_from)
+	elif activity==CINEMA:
 		_movie_end()
 	elif activity==STYLE:
 		_transition(_studio_from)
@@ -230,6 +287,9 @@ func _show(id: int) -> void:
 	if is_instance_valid(current):
 		if activity==VILLAGE:
 			_discoveries=current.discoveries.duplicate()
+		elif activity==ROOM:
+			_room_points[current.room]=current.point
+			_found[current.room]=current.seen
 		$Stage.remove_child(current)
 		current.queue_free()
 	activity = id
@@ -252,9 +312,36 @@ func _show(id: int) -> void:
 			current.quest_marks=journal.quests.duplicate()
 			current.meet_friend.connect(_meet)
 			current.spawn_index=_spawn
-			current.enter_activity.connect(_enter)
+			current.enter_activity.connect(_open_room)
+			current.chapters=journal.chapters.duplicate()
 			current.customize_requested.connect(_outfit)
 			did_finish=-1
+		ROOM:
+			current=load("res://festival/room.tscn").instantiate()
+			current.room=_room_id
+			current.look=journal.look
+			current.sound=journal.sound
+			current.reduced_motion=journal.reduced_motion
+			current.lesson_name=TITLES[_room_id]
+			current.point=_room_points.get(_room_id,current.point)
+			current.seen=_found[_room_id]
+			current.chapter=journal.chapters[_room_id]
+			current.lamps=journal.lamps()
+			current.placed.connect(_click)
+			current.checkpoint.connect(_checkpoint)
+			current.lesson.connect(_enter)
+			current.exit_requested.connect(_exit_room)
+			current.open_book.connect(_rooms)
+			current.parade.connect(_parade)
+			current.changed.connect(_describe_scene)
+			did_finish=-1
+		ALBUM,PARADE:
+			current=load("res://festival/parade.tscn").instantiate()
+			current.chapters=journal.chapters.duplicate()
+			current.look=journal.look
+			current.sound=journal.sound
+			current.reduced_motion=journal.reduced_motion
+			current.celebrating=id==PARADE
 		BOOK,QUEST,ALPHABET:
 			current=CARD.instantiate()
 			current.mode=Visit.TRAY if id==ALPHABET else (Visit.BOOK if id==BOOK else Visit.VISIT)
@@ -371,13 +458,33 @@ func _describe_scene() -> void:
 	match activity:
 		MENU:
 			location="Island map"
-			cue="Choose 1 to 6 for an activity, Enter to explore, or C to dress up Pip."
+			cue="Choose 1 to 6 for an activity, Enter to explore, B for rooms or C to dress up Pip."
 		STYLE:
 			location="Dress up Pip"
 			cue="Choose 1 to 6 for a look, left or right for colour, Enter to save or Escape to cancel."
 		VILLAGE:
 			location="Village"
-			cue="Arrows to fly. Choose 1 to 6 for doors, 7 to 9 for friends, or F for the friends book. Enter to go inside. Escape returns to the map."
+			cue="Arrows to fly. Choose 1 to 6 for doors, 7 to 9 for friends, or F for the friends book. Enter to go inside. B for rooms. Escape returns to the map."
+		ALBUM:
+			location="Village rooms"
+			cue="Choose 1 to 6 for a room. %d of 6 lanterns lit. Escape to go back." % journal.lamps()
+			if journal.lamps()==6:
+				cue+=" Enter for the parade."
+		PARADE:
+			location="Lantern parade"
+			cue="Six lanterns, six friends! Here comes the lantern parade! Enter to return."
+		ROOM:
+			match current.mode:
+				current.ROAM:
+					location=Guide.ROOMS[_room_id]
+					cue="Arrows to fly, 1 to 3 to explore, Enter to meet "+Guide.CAST[_room_id]+", L for "+TITLES[_room_id]+", F for rooms or Escape for the village."
+				current.GAME:
+					location=Guide.GAMES[_room_id]
+					cue="Stage %d of 3. " % (current.stage+1)+Guide.TASK[_room_id]+" Number keys to pick, Space for a hint, R to repeat or Escape to go back."
+				_:
+					var win:bool=current.mode==current.WIN
+					location=Guide.CAST[_room_id]+(" lights a lantern" if win else " needs help")
+					cue=" ".join(Guide.ENDINGS[_room_id] if win else Guide.STORY[_room_id])+" Enter to continue. Space to listen."
 		BOOK:
 			location="Village friends"
 			cue="Choose 1 for Poppy, 2 for Maple, or 3 for Sunny."
@@ -412,6 +519,24 @@ func _cancel() -> void:
 
 
 func _at(p: Vector2) -> int:
+	if activity==ROOM:
+		return -1
+	if activity==PARADE:
+		return 11 if absf(p.x-640)<191 and p.y>592 else -1
+	if activity==ALBUM:
+		if p.distance_to(Guide.DOOR)<95:
+			return 11
+		if journal.lamps()==6 and absf(p.x-640)<220 and p.y>602:
+			return 46
+		for i in 6:
+			var gap:=p-Guide.portrait(i)
+			if absf(gap.x)<172 and gap.y>=-105 and gap.y<133:
+				return 90+i
+		return -1
+	if activity==MENU and absf(p.x-Guide.MENU_LAMPS.x)<170 and p.y>650:
+		return 45
+	if activity==VILLAGE and absf(p.x-Guide.LANTERN.x)<127 and absf(p.y-Guide.LANTERN.y)<52:
+		return 45
 	if activity==CINEMA:
 		return 10
 	if activity==STYLE:
@@ -487,7 +612,13 @@ func _at(p: Vector2) -> int:
 
 func _activate(id: int) -> void:
 	hud.queue_redraw()
-	if id==40:
+	if id==45:
+		_rooms()
+	elif id==46:
+		_parade()
+	elif id>=90:
+		_open_room(id-90)
+	elif id==40:
 		_location=current.get_player_position()
 		_resume=true
 		_click()
@@ -568,6 +699,15 @@ func _input(event: InputEvent) -> void:
 			_enter(key-KEY_1)
 		elif activity in [MENU,CINEMA] and key in [KEY_ENTER,KEY_SPACE]:
 			_activate(10)
+		elif activity in [MENU,VILLAGE] and key==KEY_B:
+			_rooms()
+		elif activity==ALBUM:
+			if key>=KEY_1 and key<=KEY_6:
+				_open_room(key-KEY_1)
+			elif key==KEY_ENTER:
+				_parade()
+		elif activity==PARADE and key in [KEY_ENTER,KEY_SPACE]:
+			_back()
 		elif activity==VILLAGE and key==KEY_F:
 			_activate(40)
 		elif activity==BOOK and key>=KEY_1 and key<=KEY_3:

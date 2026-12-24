@@ -135,7 +135,7 @@ func _draw() -> void:
 		var p: Vector2 = world.BUTTON
 		_badge(p,352,82,GOLD,CREAM)
 		draw_colored_polygon(PackedVector2Array([p+Vector2(-135,-15),p+Vector2(-135,15),p+Vector2(-109,0)]),INK)
-		_label(p+Vector2(17,0),world.TITLES[world.near_index],29,INK)
+		_label(p+Vector2(17,0),"Enter "+world.TITLES[world.near_index],26,INK)
 	elif not world._visited or world._idle>9:
 		var p := Vector2(958,640)
 		_badge(p,283,55,INK,CREAM)

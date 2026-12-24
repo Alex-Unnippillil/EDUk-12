@@ -260,5 +260,6 @@ def build(name,kind):
                                export_yup=True,export_cameras=False,export_lights=False)
 
 
-for index,title in enumerate(['poppy','maple','sunny']):
-    build(title,index)
+if __name__ == '__main__':
+    for index,title in enumerate(['poppy','maple','sunny']):
+        build(title,index)

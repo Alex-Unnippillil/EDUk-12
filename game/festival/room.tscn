@@ -1,0 +1,41 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://festival/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://festival/art/cottage.glb" id="2"]
+[ext_resource type="PackedScene" path="res://models/firefly.glb" id="3"]
+[ext_resource type="Script" path="res://festival/room_ui.gd" id="4"]
+
+[sub_resource type="Environment" id="Dusk"]
+background_mode = 1
+background_color = Color(0.117, 0.163, 0.28, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.97, 0.965, 1, 1)
+ambient_light_energy = 0.95
+reflected_light_source = 1
+
+[node name="Interior" type="Node3D"]
+script = ExtResource("1")
+
+[node name="World" type="WorldEnvironment" parent="."]
+environment = SubResource("Dusk")
+
+[node name="Key" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -32, 0)
+light_color = Color(1, 0.89, 0.79, 1)
+light_energy = 0.74
+shadow_enabled = false
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 38.5
+near = 0.16
+far = 72.0
+current = true
+
+[node name="Cottage" parent="." instance=ExtResource("2")]
+[node name="Pip" parent="." instance=ExtResource("3")]
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 4
+
+[node name="RoomUI" type="Node2D" parent="Overlay"]
+script = ExtResource("4")

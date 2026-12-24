@@ -40,6 +40,29 @@ func _line(x1: float, y1: float, x2: float, y2: float, radius := 8.4) -> void:
 func _draw(glyph: String) -> ArrayMesh:
 	# Uppercase reaches +/-42. Lowercase bowls use a common baseline and x-height.
 	match glyph:
+		"1":
+			_line(-16,26,4,42)
+			_line(4,42,4,-42)
+			_line(-18,-42,24,-42)
+		"2":
+			var curve:=_bezier(Vector2(-27,25),Vector2(-12,56),Vector2(29,43),Vector2(26,18))
+			curve.append_array(_bezier(Vector2(26,18),Vector2(26,1),Vector2(-7,-16),Vector2(-27,-41)).slice(1))
+			_stroke(curve)
+			_line(-27,-41,28,-41)
+		"3":
+			var curve:=_bezier(Vector2(-23,33),Vector2(15,62),Vector2(52,6),Vector2(-4,3))
+			curve.append_array(_bezier(Vector2(-4,3),Vector2(50,7),Vector2(27,-65),Vector2(-27,-33)).slice(1))
+			_stroke(curve)
+		"4":
+			_line(17,42,-31,-13)
+			_line(-31,-13,31,-13)
+			_line(17,42,17,-42)
+		"5":
+			_line(24,42,-21,42)
+			_line(-21,42,-25,6)
+			var curve:=_bezier(Vector2(-25,6),Vector2(3,20),Vector2(28,7),Vector2(28,-15))
+			curve.append_array(_bezier(Vector2(28,-15),Vector2(27,-43),Vector2(-6,-51),Vector2(-27,-33)).slice(1))
+			_stroke(curve)
 		"B", "P", "R":
 			_line(-26,-42,-26,42)
 			var top := _bezier(Vector2(0,42),Vector2(36,42),Vector2(36,1),Vector2(0,1))
