@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "k.ferry",
+  "skill_id": "math.number.compose_decompose.10",
+  "alignment": {
+    "curriculum": "ON-K-2026",
+    "expectation": "A6.5"
+  },
+  "rounds": [
+    { "id": "k.ferry.01", "total": 3, "targets": [1, 2], "open_split": false },
+    { "id": "k.ferry.02", "total": 4, "targets": [2, 2], "open_split": false },
+    { "id": "k.ferry.03", "total": 5, "targets": [3, 2], "open_split": false },
+    { "id": "k.ferry.04", "total": 5, "targets": [1, 4], "open_split": false },
+    { "id": "k.ferry.05", "total": 5, "targets": [0, 0], "open_split": true }
+  ]
+}

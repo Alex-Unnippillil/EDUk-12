@@ -1,0 +1,11 @@
+{
+  "id":"k.shapes","version":1,"skill_id":"geometry.compose_pictures","expectation":"A9.5",
+  "rounds":[
+    {"id":"build.01","picture":"cottage","tiles":[["square",0,-42,73,0],["triangle",0,82,85,0],["brick",0,-67,37,90]],"choices":["triangle","square","brick"]},
+    {"id":"build.02","picture":"train","tiles":[["brick",-30,-12,95,0],["square",85,11,63,0],["circle",-82,-80,33,0],["circle",70,-80,33,0]],"choices":["circle","brick","square"]},
+    {"id":"build.03","picture":"sailboat","tiles":[["brick",0,-81,76,0],["half",-59,38,61,-90],["half",59,38,61,0],["circle",0,-78,24,0]],"choices":["half","circle","brick"]},
+    {"id":"build.04","picture":"butterfly","tiles":[["half",-67,55,60,180],["half",67,55,60,90],["triangle",-64,-54,54,180],["triangle",64,-54,54,180],["diamond",0,0,51,0]],"choices":["triangle","half","diamond"]},
+    {"id":"build.05","picture":"rocket","tiles":[["brick",0,1,71,90],["triangle",0,95,45,0],["half",-71,-35,34,-90],["half",71,-35,34,0],["circle",0,17,28,0],["triangle",0,-94,31,180]],"choices":["half","brick","triangle","circle"]},
+    {"id":"build.06","picture":"owl","tiles":[["triangle",-48,78,43,24],["triangle",48,78,43,-24],["circle",0,-15,100,0],["circle",-42,12,34,0],["circle",42,12,34,0],["diamond",0,-29,23,0]],"choices":["circle","diamond","triangle"]}
+  ]
+}

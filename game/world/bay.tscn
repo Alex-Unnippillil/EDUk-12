@@ -1,0 +1,51 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://world/cove.gdshader" id="3"]
+[ext_resource type="PackedScene" path="res://models/shore.glb" id="4"]
+
+[ext_resource type="Script" path="res://world/habitat.gd" id="6"]
+
+[sub_resource type="Environment" id="Twilight"]
+background_mode = 1
+background_color = Color(0.39, 0.68, 0.88, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.87, 1, 1)
+ambient_light_energy = 0.82
+reflected_light_source = 1
+
+[sub_resource type="ShaderMaterial" id="Water"]
+shader = ExtResource("3")
+
+[sub_resource type="PlaneMesh" id="Lake"]
+material = SubResource("Water")
+size = Vector2(32, 26)
+subdivide_width = 52
+subdivide_depth = 40
+
+[node name="Bay" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Twilight")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-41, -36, 0)
+light_color = Color(1, 0.89, 0.71, 1)
+light_energy = 1.15
+shadow_enabled = false
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 10.7, 17.320508)
+rotation_degrees = Vector3(-30, 0, 0)
+fov = 28.0
+near = 0.3
+far = 95.0
+current = true
+
+[node name="Shore" parent="." instance=ExtResource("4")]
+
+[node name="Water" type="MeshInstance3D" parent="."]
+mesh = SubResource("Lake")
+cast_shadow = 0
+
+[node name="Habitat" type="Node3D" parent="."]
+script = ExtResource("6")

@@ -1,0 +1,65 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://trail/trail.gd" id="1"]
+[ext_resource type="Script" path="res://trail/pond.gd" id="2"]
+[ext_resource type="Shader" path="res://world/cove.gdshader" id="3"]
+[ext_resource type="PackedScene" path="res://models/shore.glb" id="4"]
+[ext_resource type="Script" path="res://trail/compass.gd" id="5"]
+[ext_resource type="Script" path="res://world/habitat.gd" id="6"]
+
+[sub_resource type="Environment" id="Dawn"]
+background_mode = 1
+background_color = Color(0.39, 0.68, 0.88, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.87, 1, 1)
+ambient_light_energy = 0.86
+reflected_light_source = 1
+
+[sub_resource type="ShaderMaterial" id="Water"]
+shader = ExtResource("3")
+shader_parameter/near_water = Color(0.015, 0.175, 0.32, 1)
+shader_parameter/far_water = Color(0.09, 0.6, 0.65, 1)
+
+[sub_resource type="PlaneMesh" id="Lake"]
+material = SubResource("Water")
+size = Vector2(32, 26)
+subdivide_width = 44
+subdivide_depth = 32
+
+[node name="LilyTrail" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Pond" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Environment" type="WorldEnvironment" parent="Pond"]
+environment = SubResource("Dawn")
+
+[node name="Sun" type="DirectionalLight3D" parent="Pond"]
+rotation_degrees = Vector3(-42, -32, 0)
+light_color = Color(1, 0.89, 0.71, 1)
+light_energy = 1.1
+shadow_enabled = false
+
+[node name="Camera" type="Camera3D" parent="Pond"]
+position = Vector3(0, 15.320889, 12.855752)
+rotation_degrees = Vector3(-50, 0, 0)
+projection = 1
+size = 10.3
+near = 0.3
+far = 90.0
+current = true
+
+[node name="Shore" parent="Pond" instance=ExtResource("4")]
+
+[node name="Water" type="MeshInstance3D" parent="Pond"]
+mesh = SubResource("Lake")
+cast_shadow = 0
+
+[node name="Habitat" type="Node3D" parent="Pond"]
+script = ExtResource("6")
+
+[node name="Layer" type="CanvasLayer" parent="."]
+
+[node name="Compass" type="Node2D" parent="Layer"]
+script = ExtResource("5")

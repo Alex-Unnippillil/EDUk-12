@@ -1,0 +1,11 @@
+{
+  "id": "k.pattern", "version": 1, "skill_id": "pattern.repeat.extend", "expectation": "A7.4",
+  "rounds": [
+    {"id":"pier.01","unit":["star","leaf"],"holes":[5],"choices":["leaf","star"]},
+    {"id":"pier.02","unit":["flower","circle"],"holes":[4],"choices":["circle","flower"]},
+    {"id":"pier.03","unit":["star","star","circle"],"holes":[2,4],"choices":["star","circle"]},
+    {"id":"pier.04","unit":["square","triangle","diamond"],"holes":[1,5],"choices":["triangle","diamond","square"]},
+    {"id":"pier.05","unit":["leaf","flower","flower"],"holes":[0,4],"choices":["flower","star","leaf"]},
+    {"id":"pier.06","unit":["diamond","star","circle"],"holes":[0,2,4],"choices":["star","circle","diamond"]}
+  ]
+}
