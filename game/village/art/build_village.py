@@ -168,7 +168,7 @@ def light(x,y,h=1.65):
 lathe((0,1.35,0),[(-1.08,.995,.38),(-.34,1.012,.78),(-.12,1,.96)],
       'a56354',56,(14.6,9,1))
 lathe((0,1.35,0),[(-.23,1,.58),(-.12,1.02,1),(0,1,1.05),(.01,.975,1.08)],
-      '8bc648',56,(14.6,9,1))
+      '98d572',56,(14.6,9,1))
 for idx, (x,y) in enumerate([(0,-6.28),(-9.75,0),(0,6.1),(9.75,0),(-6.66,4.35),(6.66,4.35)]):
     # Winding paths are ribbons with tapered borders and a warm centre stripe.
     angle = math.atan2(y,x)
@@ -182,7 +182,7 @@ for idx, (x,y) in enumerate([(0,-6.28),(-9.75,0),(0,6.1),(9.75,0),(-6.66,4.35),(
         centre = Vector((x*t,y*t,.026+.005*idx))+normal*shift
         for j, offset in enumerate([-1,-.85,.0,.85,1.0]):
             verts.append(centre+normal*offset*(1+.15*cos(9*t)))
-            colors.append(rgb(['b5c050','efd084','ffe09a','f8ce76','b8bd4b'][j],u(.95,1.08)))
+            colors.append(rgb(['b4d575','f2c793','ffe6b2','ffd48c','b3ce74'][j],u(.95,1.08)))
             if j>0 and i>0:
                 k = start+i*5+j
                 face((k-6,k-1,k,k-5))
@@ -298,13 +298,13 @@ def cottage(x,y,roof,cap,body,angle,mode):
 
 
 group('BookNook')
-cottage(-7.73,7.07,'247cab','67bfd2','ffe8af',.28,'grove')
+cottage(-7.73,7.07,'338fc0','7de2da','ffe8af',.28,'grove')
 group('TigerDen')
-cottage(7.73,7.07,'cc4b32','ff9627','ffd794',-.28,'safari')
+cottage(7.73,7.07,'e56546','ffaf55','ffd794',-.28,'safari')
 group('PatternHall')
-cottage(-12.06,1.41,'9c3fa6','ff7fa1','ffe6b2',.79,'pier')
+cottage(-12.06,1.41,'b761b4','ffa6b2','ffe6b2',.79,'pier')
 group('LotusHouse')
-cottage(12.06,1.41,'188673','9bcb2f','fbd792',-.79,'lily')
+cottage(12.06,1.41,'2ca590','b2d650','fbd792',-.79,'lily')
 
 # Clover mill and a rotating four-petal wind wheel.
 group('CloverMill')
@@ -315,7 +315,7 @@ lathe((0,8.89,.37),[(0,1.56,.68),(1.05,1.34,1),(3.34,1.11,1),(3.51,1.06,.56)],
 for h,r,c in [(2.11,1.37,wood),(3.63,1.37,beam)]:
     rod((0,8.89,h),(0,8.89,h+.14),r,c,n=16)
 lathe((0,8.89,3.78),[(0,1.54,.63),(.13,1.61,1),(.61,1.195,1.11),(1.71,.055,1.25)],
-      'd52d45',24,lobes=.051)
+      'f55c72',24,lobes=.051)
 rod((0,8.89,5.43),(0,8.89,5.97),.048,wood)
 oval(0,8.89,5.59,.19,.18,.17,honey)
 box(.36,8.89,5.86,.64,.059,.31,'50d7cd')
@@ -355,7 +355,7 @@ for sign in [-1,1]:
         pine(x,y,.42,u(2.7,6.2),'238b6a')
     for x,y,h in [(2.9,8.59,4.7),(5.7,8.4,3.4),(10.1,5.49,4.2),
                   (10.7,3.9,3.1),(11.9,-1.74,3.08),(10.58,-3.39,2.7)]:
-        tree(sign*x,y,0,h,'238853' if x<6 else '429848')
+        tree(sign*x,y,0,h,'319f77' if x<6 else '66b45b','ff99ac' if abs(x-5.7)<.2 else '9cd35f')
         tile(sign*x,y,.065,h*.33,h*.224,'72a535')
     for x,y in [(2.1,6.98),(4.44,6.72),(9.28,3.74),(12.5,3.97),(6.16,8.09)]:
         pine(sign*x,y,-.1,u(1.97,3.78),pick(['168467','198563','1d7b79']))
@@ -416,6 +416,89 @@ for s in [-1,1]:
                  pick(['aad048','77b741','b4d956']))
         if j%5==0:
             oval(x,y,.19,.095,.09,.085,'fff8ad',4)
+
+
+# Spring fair. Curved garlands have little felt flags and honey-coloured lights.
+group('Fair')
+for side in [-1,1]:
+    def canopy(t):
+        return Vector((side*(1.63+4.49*t),6.41+.31*t,2.79-.58*sin(t*math.pi)))
+    for i in range(10):
+        p=canopy(i/10)
+        q=canopy((i+1)/10)
+        rod(p,q,.025,'975944',n=4)
+        mid=(p+q)*.5
+        if i%2:
+            rod(mid,mid-Vector((0,0,.104)),.021,beam,n=4)
+            oval(mid.x,mid.y,mid.z-.15,.092,.088,.106,'ffd972',5,glow=True)
+        else:
+            k=len(verts)
+            for v,m in [(.14,0),(.86,0),(.5,-.36)]:
+                verts.append(p+(q-p)*v+Vector((0,0,m)))
+                colors.append(rgb(['ff80a1','29b2ba','ffbf49','f28867','64d3ac'][i//2],1.22))
+            face((k,k+1,k+2),False)
+            face((k+2,k+1,k),False)
+    rod(canopy(0),Vector((side*1.63,6.41,.03)),.063,'ba7645',n=6)
+    oval(*canopy(0),.124,.124,.119,'ffca4b',6)
+    for x,y,h in [(2.9,8.59,4.7),(5.7,8.4,3.4),(10.1,5.49,4.2)]:
+        for j in range(6):
+            a = j*2.411
+            v = .26*cos(a)
+            z = .73 + .17*sin(a)
+            depth = math.sqrt(max(.011,.12-v*v-(z-.79)**2))
+            oval(side*(x+h*v),y-h*depth,z*h,h*.036,h*.036,h*.037,
+                 ['fe8069','ffb937','ff998e'][j%3],5)
+    for j in range(12):
+        x=side*(1.36+.74*j)
+        y=-5.95+.028*x*x+.082*abs(x)
+        for i in range(2):
+            offset = .09*i
+            oval(x+offset,y+offset,.115,.079,.067,.081,
+                 pick(['f88c90','fff2bc','ffaf45']),4)
+
+# A tiny allotment, with bright carrot tops and pegged corners.
+x,y=-7.23,-3.22
+box(x,y,.193,1.67,1.12,.238,'915748')
+for side in [-1,1]:
+    box(x,y+side*.55,.22,1.8,.121,.346,'cd7950')
+    box(x+side*.84,y,.22,.126,1.19,.346,'eda269')
+    for sign in [-1,1]:
+        rod((x+side*.83,y+sign*.551,0),(x+side*.83,y+sign*.551,.46),.072,wood,n=5)
+for i in range(6):
+    xx=x+.525*(i%3-1)
+    yy=y+(.2 if i<3 else -.224)
+    oval(xx,yy,.389,.181,.181,.239,'ff8534',7)
+    for a in [-1,0,1]:
+        leaf((xx,yy,.582),(xx+.217*a,yy+.017*a,.942-.079*abs(a)),.104,.083,'6ad253')
+
+# Maple keeps jars of amber honey next to a miniature skep.
+x,y=7.48,-3.35
+box(x,y,.266,1.78,.925,.448,'b66740')
+box(x,y,.511,1.903,.957,.119,'ffc16b')
+for j in range(5):
+    z=.583+j*.18
+    r=.448-j*j*.014
+    lathe((x+.28,y,z),[(0,r*.85,.57),(.039,r,.97),(.173,r*.98,1.06),(.222,r*.84,1)],'ffb939',12)
+rod((x+.28,y-.433,.81),(x+.28,y-.468,.81),.14,beam,n=8)
+for i in range(2):
+    xx=x-.48
+    yy=y+.24-.46*i
+    lathe((xx,yy,.566),[(0,.153,.77),(.051,.219,1),(.269,.218,1.05),(.31,.164,1)],'ef8530',9)
+    rod((xx,yy,.856),(xx,yy,.926),.201,'fff3c2',n=9)
+    rod((xx,yy,.926),(xx,yy,.954),.146,'d76338',n=9)
+    if i==1:
+        oval(xx,yy-.217,.709,.073,.018,.072,'ffdf69',6)
+
+# A line of very small mushrooms and white daisies at the bend in the lanes.
+for x,y in [(-8.1,-1.76),(-2.84,2.91),(8.89,-1.49),(2.53,-5.42),(-2.72,-5.38)]:
+    for j in range(2):
+        xx=x+.37*j
+        zz=.28+.132*j
+        rod((xx,y,.034),(xx,y,zz),.073,'ffebcc',.05,n=6)
+        lathe((xx,y,zz),[(0,.238,.59),(.043,.241,.8),(.161,.159,1.22),(.2,.046,1.28)],'f76460',9)
+        oval(xx-.067,y-.158,zz+.124,.053,.045,.045,'fff7cf',5)
+        oval(xx+.106,y-.084,zz+.153,.044,.044,.036,'fff7cf',5)
+    flower(x-.29,y-.12,.181,.186,'ffefb4')
 
 
 def bake_light():
@@ -495,6 +578,6 @@ for name, selection in batches.items():
     triangles += len(mesh.loop_triangles)
     print(name, 'triangles:', len(mesh.loop_triangles))
 print('Total village triangles:', triangles)
-assert triangles < 98000, 'Check mobile scene budget'
+assert triangles < 64000, 'Check mobile scene budget'
 bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', export_yup=True,
                           export_cameras=False, export_lights=False)

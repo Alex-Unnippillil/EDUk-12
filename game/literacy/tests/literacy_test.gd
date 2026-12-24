@@ -2,7 +2,11 @@ extends SceneTree
 ## Exercise both activities in the live scene tree without playing through timers.
 const Stage = preload("res://literacy/literacy.gd")
 const SCENE = preload("res://literacy/literacy.tscn")
-const WORDS := ["sun","moon","fish","leaf","apple","nest"]
+const WORDS := ["sun","moon","fish","leaf","apple","nest","ball","cat","duck","egg",
+	"goat","hat","igloo","jam","kite","octopus","pear","queen","rainbow","turtle",
+	"umbrella","volcano","wagon","box","yoyo","zipper"]
+const LETTERS := "smflanbcdeghijkopqrtuvwxyz"
+const ALL := (1<<26)-1
 var activity: Stage
 var completed: Array[int] = []
 var finished := 0
@@ -21,7 +25,7 @@ func _run() -> void:
 		_start(sounds,0,false)
 		for i in WORDS.size():
 			_round(i)
-		_check(completed == [0,1,2,3,4,5], "six ordered, distinct completions")
+		_check(completed == range(26) and activity.collected == ALL, "26 ordered, distinct completions")
 		_check(finished==1 and activity.phase=="end", "return after the last item")
 		activity.undo()
 		activity._process(3)
@@ -32,13 +36,32 @@ func _run() -> void:
 		_round(4)
 		_check(activity.index==5 and completed==[4], "resume from checkpoint")
 		activity.free()
+		_start(sounds,25,true,ALL ^ (1<<25) ^ (1<<3) ^ (1<<17))
+		_round(25)
+		_check(activity.index==3, "wrap from Z to first unfinished")
+		_round(3)
+		_check(activity.index==17,"resume at Q after skipping earned rows")
+		_round(17)
+		_check(completed==[25,3,17] and finished==1 and activity.collected==ALL,"finish an out-of-order set")
+		activity.free()
+		_start(sounds,24,true,ALL)
+		_round(24)
+		_round(25)
+		_check(completed==[24,25] and finished==1,"a full set replays linearly without wrapping")
+		activity.free()
+		_start(sounds,0,true,ALL ^ (1<<23))
+		_round(0)
+		_check(activity.index==23,"revisiting an earned letter goes to a gap")
+		_round(23)
+		_check(finished==1,"final X gap completes the set")
+		activity.free()
 	_start(true,0,false)
 	activity._process(0.4)
 	activity.process_mode=Node.PROCESS_MODE_DISABLED
 	_check(not activity.voice.playing,"leaving the activity silences its prompt")
 	activity.free()
 	# Allow the audio mixer to release stopped WAV buffers before shutdown.
-	await create_timer(1.0).timeout
+	await create_timer(1.5).timeout
 	print("Literacy tests: %d checks, %d failures" % [checks,failures])
 	quit(0 if failures==0 else 1)
 
@@ -51,19 +74,28 @@ func _validate() -> void:
 	var broken := data.duplicate(true)
 	broken.rounds.append(data.rounds[0])
 	_check(not Stage.valid(broken),"duplicate ID")
-	for pair in [["letter","M"],["id","hat"],["safari",["m","f"]],["grove",["s","s"]],["safari",["s","z"]],["grove",["s",7]]]:
+	for pair in [["letter","M"],["id","hat"],["safari",["m","f"]],["grove",["s","s"]],["safari",["s","?"]],["grove",["s",7]]]:
 		broken = data.duplicate(true)
 		broken.rounds[0][pair[0]] = pair[1]
 		_check(not Stage.valid(broken), "reject invalid "+pair[0])
+	for i in WORDS.size():
+		var record: Dictionary = data.rounds[i]
+		_check(record.id==WORDS[i] and record.letter.to_lower()==LETTERS[i],"stable letter order")
+		_check(ResourceLoader.exists("res://audio/%s.wav"%record.id),"spoken word present")
+	for item in [[17,"focus","initial"],[23,"focus","initial"],[23,"letter","B"],[24,"display","yoyo"]]:
+		broken = data.duplicate(true)
+		broken.rounds[item[0]][item[1]] = item[2]
+		_check(not Stage.valid(broken),"reject missing or misleading exception")
 	for c in Stage.Type.LETTERS:
 		var shape := Stage.Type.new()._draw(c)
 		_check(shape.get_aabb().size.z>0 and shape.get_aabb().size.y>60,"solid glyph "+c)
 
 
-func _start(sounds: bool, index: int, quiet: bool) -> void:
+func _start(sounds: bool, index: int, quiet: bool, collected := 0) -> void:
 	activity = SCENE.instantiate()
 	activity.phonics = sounds
 	activity.start_index = index
+	activity.collected = collected
 	activity.reduced_motion = quiet
 	activity.sound = not quiet
 	activity.look = 2
@@ -80,8 +112,8 @@ func _start(sounds: bool, index: int, quiet: bool) -> void:
 func _round(i: int) -> void:
 	_check(activity.index==i and activity.phase=="play","expected round "+str(i))
 	var word: String = WORDS[i]
-	_check(activity.row.id==word and activity.row.letter==word[0].to_upper(),"picture and initial")
-	var answer := activity.choices.find(word[0])
+	_check(activity.row.id==word and activity.row.letter==LETTERS[i].to_upper(),"picture and target letter")
+	var answer := activity.choices.find(LETTERS[i])
 	_check(answer>=0 and answer==activity.answer(),"correct key for "+word)
 	for j in activity.tokens.size():
 		var pos := activity.choice_position(j)
@@ -91,6 +123,16 @@ func _round(i: int) -> void:
 	var wrong := activity.choice_position((answer+1)%activity.tokens.size())
 	var before := placed
 	activity._process(0.5)
+	if activity.phonics:
+		_check(activity.target.find_children("*","MeshInstance3D",true,false).size()>=5,"real 3D picture "+word)
+		var glyph: MeshInstance3D = activity.caption.get_node("Focus")
+		_check(glyph.mesh==Stage.Type.meshes[LETTERS[i]],"caption highlights the correct glyph")
+		if word=="box":
+			_check(glyph.position.x>0, "final x is highlighted")
+		if word=="queen":
+			_check(activity.caption.get_node("Underline").scale.x>26,"qu is underlined together")
+		if word in ["queen","box"]:
+			_check(activity.pair.get_node("Reveal").visible==(not activity.sound),"special phonics cue starts empty when listening")
 	if activity.phonics and activity.sound:
 		_check(activity.voice.stream and activity.voice.stream.resource_path=="res://audio/%s.wav"%word, "matching clip "+word)
 		_check(activity.voice.playing and activity.speaker.visible, "auto voice")
@@ -121,6 +163,8 @@ func _round(i: int) -> void:
 	_check(activity.attempts==1 and activity.phase=="play" and placed==before,"retry after first miss")
 	if activity.phonics:
 		_check(activity.caption.visible,"word visible after miss")
+		if word in ["queen","box"]:
+			_check(activity.pair.get_node("Reveal").visible,"reveal the letter pair on a retry")
 	_tap(wrong)
 	activity._process(0.1)
 	_check(activity.hint_rings[answer].visible and activity.helpful>0,"scaffold on second miss")

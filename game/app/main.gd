@@ -1,5 +1,5 @@
 extends Node
-## Host the six activities and independent village, story and outfit scenes.
+## The game shell owns navigation, the journal and the active 3D scene.
 const Journal = preload("res://app/journal.gd")
 const MAP = preload("res://app/islands.tscn")
 const Islands = preload("res://app/islands.gd")
@@ -28,6 +28,14 @@ const MENU := -1
 const VILLAGE := -2
 const STYLE := -3
 const CINEMA := -4
+const BOOK := -5
+const QUEST := -6
+const PLAY := -7
+const ALPHABET := -8
+const AZ := Vector2(823,65)
+const FRIENDS := Vector2(640,74)
+const CARD = preload("res://app/visit.tscn")
+const Visit = preload("res://app/visit.gd")
 const VILLAGE_FILE := "res://village/village.tscn"
 var journal := Journal.new()
 var activity := MENU
@@ -49,6 +57,13 @@ var _spawn := -1
 var _resume := false
 var _location := Vector3.ZERO
 var _discoveries := []
+var _pal := 0
+var _reward := false
+var _from_book := false
+var _literacy := 4
+var _chosen := -1
+var _order := ""
+var _next_redraw := 0.0
 @onready var hud: Node2D = $Overlay/Interface
 
 
@@ -56,6 +71,10 @@ func _ready() -> void:
 	$Pop.stream = POP
 	$Twinkle.stream = CHIME
 	journal.restore()
+	var pack = JSON.parse_string(FileAccess.get_file_as_string("res://content/literacy.json"))
+	for row in pack.rounds:
+		_order+=row.letter
+	get_viewport().size_changed.connect(_quality)
 	_quality()
 	_show(MENU)
 	_describe_scene()
@@ -74,7 +93,14 @@ func _notification(what: int) -> void:
 
 func _quality() -> void:
 	Engine.max_fps = 30 if journal.eco else 60
-	get_viewport().scaling_3d_scale = 0.78 if journal.eco else 1.0
+	# Keep UI and text at display resolution. Bound the pixel cost of the
+	# world on high-density phones, including the landscape web build.
+	var viewport := get_viewport()
+	var scale_3d := 0.78 if journal.eco else 1.0
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") or DisplayServer.is_touchscreen_available():
+		var height := maxf(1.0,viewport.get_window().size.y)
+		scale_3d = minf(scale_3d, (720.0 if journal.eco else 1080.0)/height)
+	viewport.scaling_3d_scale = maxf(0.25,scale_3d)
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if journal.eco else Viewport.MSAA_2X
 
 
@@ -87,6 +113,10 @@ func _completed(round_id: int) -> void:
 	if journal.complete(activity,round_id):
 		saved = journal.save()
 	current_round = mini(round_id+1, Journal.LENGTHS[activity]-1)
+	if activity>=4 and journal.marks[activity]<Journal.LENGTHS[activity]:
+		current_round=(round_id+1)%Journal.LENGTHS[activity]
+		while journal.earned(activity,current_round):
+			current_round=(current_round+1)%Journal.LENGTHS[activity]
 	_describe_scene()
 	sparkle = 1.2
 	if journal.sound:
@@ -139,6 +169,44 @@ func _outfit() -> void:
 	_transition(STYLE)
 
 
+func _meet(id: int) -> void:
+	if _fade:
+		return
+	_from_book=activity==BOOK
+	if not _from_book:
+		_location=current.get_player_position()
+		_resume=true
+	_pal=id
+	_reward=false
+	_click()
+	_transition(QUEST)
+
+
+func _play() -> void:
+	if journal.quests[_pal]==Journal.AVAILABLE:
+		journal.quests[_pal]=Journal.ACTIVE
+		saved=journal.save()
+	_reward=false
+	_click()
+	_transition(PLAY)
+
+
+func _thank() -> void:
+	if journal.quests[_pal]!=Journal.DONE:
+		journal.quests[_pal]=Journal.DONE
+		saved=journal.save()
+	_reward=true
+	if journal.sound:
+		$Twinkle.play()
+	_transition(QUEST)
+
+
+func _choose_letter(i: int) -> void:
+	_chosen=_order.find(Visit.ABC[i])
+	_click()
+	_transition(_literacy)
+
+
 func _back() -> void:
 	if _fade:
 		return
@@ -148,6 +216,11 @@ func _back() -> void:
 		_transition(_studio_from)
 	elif activity==VILLAGE:
 		_transition(MENU)
+	elif activity in [BOOK,QUEST,PLAY]:
+		_transition(VILLAGE)
+	elif activity==ALPHABET:
+		_chosen=current_round
+		_transition(_literacy)
 	elif activity>=0:
 		_transition(_source)
 
@@ -176,10 +249,32 @@ func _show(id: int) -> void:
 			current.look=journal.look
 			current.reduced_motion=journal.reduced_motion
 			current.progress=journal.marks.duplicate()
+			current.quest_marks=journal.quests.duplicate()
+			current.meet_friend.connect(_meet)
 			current.spawn_index=_spawn
 			current.enter_activity.connect(_enter)
 			current.customize_requested.connect(_outfit)
 			did_finish=-1
+		BOOK,QUEST,ALPHABET:
+			current=CARD.instantiate()
+			current.mode=Visit.TRAY if id==ALPHABET else (Visit.BOOK if id==BOOK else Visit.VISIT)
+			current.kind=_pal
+			current.earned=journal.letters[_literacy-4]
+			current.order=_order
+			current.marks=journal.quests.duplicate()
+			current.reward=_reward and id==QUEST
+			current.sound=journal.sound
+			current.reduced_motion=journal.reduced_motion
+			if current.reward:
+				sparkle=2.4
+		PLAY:
+			current=load("res://play/play.tscn").instantiate()
+			current.kind=_pal
+			current.replay=journal.quests[_pal]==Journal.DONE
+			current.look=journal.look
+			current.reduced_motion=journal.reduced_motion
+			current.placed.connect(_click)
+			current.finished.connect(_thank)
 		STYLE:
 			current=STUDIO.instantiate()
 			current.look=journal.look
@@ -193,7 +288,8 @@ func _show(id: int) -> void:
 		_:
 			_selected=id
 			current=ACTIVITIES[id].instantiate()
-			current_round=journal.marks[id]%Journal.LENGTHS[id]
+			current_round=_chosen if _chosen>=0 else journal.first_open(id)
+			_chosen=-1
 			current.start_index=current_round
 			current.reduced_motion=journal.reduced_motion
 			if id==0:
@@ -205,6 +301,7 @@ func _show(id: int) -> void:
 					current.shapes=id==2
 				if id in [4,5]:
 					current.phonics=id==5
+					current.collected=journal.letters[id-4]
 					current.sound=journal.sound
 					current.look=journal.look
 			current.round_completed.connect(_completed)
@@ -214,7 +311,11 @@ func _show(id: int) -> void:
 		current.restore_friends(_discoveries)
 	if id==VILLAGE and _resume:
 		_resume=false
-		current.restore_position(_location)
+		if _from_book:
+			current.visit_friend(_pal)
+			_from_book=false
+		else:
+			current.restore_position(_location)
 	if id==0:
 		Dress.dress(current.cove.insects[0],journal.look)
 	elif id in [1,2]:
@@ -235,7 +336,8 @@ func _transition(to: int) -> void:
 func _process(dt: float) -> void:
 	clock += dt
 	sparkle = maxf(0,sparkle-dt)
-	if _fade!=0:
+	var changing := _fade!=0
+	if changing:
 		var amount := dt*(14.0 if journal.reduced_motion else 5.4)
 		if _fade>0:
 			_fade = minf(1.0,_fade+amount)
@@ -248,7 +350,12 @@ func _process(dt: float) -> void:
 			if _fade==0.0:
 				current.process_mode=Node.PROCESS_MODE_INHERIT
 				_describe_scene()
-	hud.queue_redraw()
+	# Static HUDs are cached. Only transitions and short rewards need
+	# continuous updates. Decorative pulses are sampled at a lower rate.
+	_next_redraw-=dt
+	if changing or sparkle>0 or _next_redraw<=0:
+		hud.queue_redraw()
+		_next_redraw=0.05 if activity==MENU and not journal.reduced_motion else 0.25
 
 
 func _describe_scene() -> void:
@@ -270,7 +377,19 @@ func _describe_scene() -> void:
 			cue="Choose 1 to 6 for a look, left or right for colour, Enter to save or Escape to cancel."
 		VILLAGE:
 			location="Village"
-			cue="Arrows to fly. Choose 1 to 6 to approach a door. Enter to go inside. Escape returns to the map."
+			cue="Arrows to fly. Choose 1 to 6 for doors, 7 to 9 for friends, or F for the friends book. Enter to go inside. Escape returns to the map."
+		BOOK:
+			location="Village friends"
+			cue="Choose 1 for Poppy, 2 for Maple, or 3 for Sunny."
+		QUEST:
+			location=Visit.NAMES[_pal]+(" says thanks" if _reward else " needs help")
+			cue=" ".join(Visit.THANKS[_pal] if _reward else Visit.REQUESTS[_pal])+" Enter to continue. Space to listen."
+		PLAY:
+			location=Visit.GAMES[_pal]
+			cue=" ".join(Visit.REQUESTS[_pal])+" Space for a hint. Escape to return."
+		ALPHABET:
+			location="Choose a letter"
+			cue="Tap or type a letter. Escape returns to your round."
 		CINEMA:
 			location="Welcome" if did_finish<0 else "Lantern celebration"
 			cue="Tap or press Space to skip."
@@ -278,11 +397,11 @@ func _describe_scene() -> void:
 			location=TITLES[activity]
 			cue="Round %d of %d. Escape to go back." % [current_round+1,Journal.LENGTHS[activity]]
 			if activity in [4,5]:
-				cue+=" Choose a tile with a number key. Space for help or replay."
+				cue+=" Choose a tile with a number key. Space for help or replay. Tab to pick a letter."
 	doc.title = location+" | Lantern Cove"
 	var canvas = doc.getElementById("canvas")
 	if canvas:
-		canvas.setAttribute("aria-label","%s. %d of 35 stars. Outfit %s. %s" % [location,journal.total(),Dress.TITLES[journal.look],cue])
+		canvas.setAttribute("aria-label","%s. %d of %d stars. Outfit %s. %s" % [location,journal.total(),Journal.CAP,Dress.TITLES[journal.look],cue])
 
 
 func _cancel() -> void:
@@ -309,13 +428,37 @@ func _at(p: Vector2) -> int:
 		if p.distance_to(Studio.PREVIEW)<165:
 			return 16
 		return -1
+	if activity in [BOOK,QUEST,ALPHABET]:
+		if p.distance_to(UNDO)<75 and (activity!=ALPHABET or p.y<147):
+			return 11
+		if activity==BOOK:
+			for i in 3:
+				var delta := p-Visit.slot(i)
+				if absf(delta.x)<172 and delta.y>=-235 and delta.y<=334:
+					return 50+i
+		elif activity==QUEST:
+			if p.distance_to(Visit.PORTRAIT)<210 or p.distance_to(Visit.VOICE)<64:
+				return 43
+			if absf(p.x-Visit.START.x)<157 and absf(p.y-Visit.START.y)<58:
+				return 42
+			if _reward and p.distance_to(Vector2(907,651))<97 and absf(p.y-651)<43:
+				return 44
+		else:
+			for i in 26:
+				if absf(p.x-Visit.key(i).x)<64 and absf(p.y-Visit.key(i).y)<72:
+					return 60+i
+		return -1
 	if activity==VILLAGE:
+		if absf(p.x-FRIENDS.x)<152 and absf(p.y-FRIENDS.y)<54:
+			return 40
 		if p.distance_to(HINT)<79:
 			return 12
 		if p.distance_to(UNDO)<80:
 			return 11
 		return -1
-	if activity>=0:
+	if activity>=0 or activity==PLAY:
+		if activity>=4 and absf(p.x-AZ.x)<123 and absf(p.y-AZ.y)<56:
+			return 41
 		if p.distance_to(HOME)<61:
 			return 11
 		if activity!=0 and p.distance_to(UNDO)<65:
@@ -343,7 +486,30 @@ func _at(p: Vector2) -> int:
 
 
 func _activate(id: int) -> void:
-	if id>=0 and id<ACTIVITIES.size():
+	hud.queue_redraw()
+	if id==40:
+		_location=current.get_player_position()
+		_resume=true
+		_click()
+		_transition(BOOK)
+	elif id==41:
+		_literacy=activity
+		_click()
+		_transition(ALPHABET)
+	elif id==42:
+		if _reward:
+			_back()
+		else:
+			_play()
+	elif id==43:
+		current.speak()
+	elif id==44:
+		_play()
+	elif id>=60:
+		_choose_letter(id-60)
+	elif id>=50:
+		_meet(id-50)
+	elif id>=0 and id<ACTIVITIES.size():
 		_enter(id)
 	elif id==10:
 		_click()
@@ -402,6 +568,16 @@ func _input(event: InputEvent) -> void:
 			_enter(key-KEY_1)
 		elif activity in [MENU,CINEMA] and key in [KEY_ENTER,KEY_SPACE]:
 			_activate(10)
+		elif activity==VILLAGE and key==KEY_F:
+			_activate(40)
+		elif activity==BOOK and key>=KEY_1 and key<=KEY_3:
+			_activate(50+key-KEY_1)
+		elif activity==QUEST and key in [KEY_ENTER,KEY_SPACE]:
+			_activate(42 if key==KEY_ENTER else 43)
+		elif activity>=4 and key==KEY_TAB:
+			_activate(41)
+		elif activity==ALPHABET and key>=KEY_A and key<=KEY_Z:
+			_choose_letter(key-KEY_A)
 		elif activity==MENU and key==KEY_C:
 			_outfit()
 		elif activity==STYLE:

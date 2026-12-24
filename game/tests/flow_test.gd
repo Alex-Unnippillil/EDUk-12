@@ -28,6 +28,24 @@ func _run() -> void:
 	var upgraded := Journal.new(tmp)
 	upgraded.restore()
 	_check(upgraded.total()==13 and upgraded.look==5 and upgraded.colour==3 and upgraded.intro_seen,"restore outfit and movie state")
+	var v2 := FileAccess.open(tmp,FileAccess.WRITE)
+	v2.store_string(JSON.stringify({"version":2,"counts":{"ferry":5,"pattern":6,"shapes":6,"trail":6,"letters":6,"sounds":3},"sound":false,"reduced_motion":true,"eco":false,"intro":true,"look":3,"colour":2}))
+	v2.close()
+	var partial := Journal.new(tmp)
+	partial.restore()
+	_check(partial.total()==32 and partial.first_open(4)==6 and partial.first_open(5)==3,"migrate the two v2 literacy prefixes")
+	_check(partial.complete(5,25) and not partial.complete(5,25),"credit a chosen letter only once")
+	partial.quests=[1,2,0]
+	_check(partial.save(),"save v3 journal")
+	var newer := Journal.new(tmp)
+	newer.restore()
+	_check(newer.quests==[1,2,0] and newer.earned(5,25) and not newer.earned(5,24) and newer.look==3,"restore scattered stars and friendship")
+	var wrong = JSON.parse_string(FileAccess.get_file_as_string(tmp))
+	wrong.letters[0]=1
+	_check(newer._decode(JSON.stringify(wrong)).is_empty(),"reject inconsistent star totals")
+	wrong.letters[0]=63
+	wrong.quests[0]=3
+	_check(newer._decode(JSON.stringify(wrong)).is_empty(),"reject impossible quest marks")
 	var j := Journal.new(tmp)
 	_check(j.total()==0 and not j.complete(0,2),"reject skipped levels")
 	_check(j.complete(0,0) and j.save(),"first checkpoint")
@@ -97,9 +115,11 @@ func _run() -> void:
 		_tap(Main.HOME)
 		_settle()
 		_check(app.activity==Main.VILLAGE and app.current.near_index==i and app.current.friends==2,"exit at same gate")
+	_friends()
 	_tap(Main.UNDO)
 	_settle()
 	_check(app.activity==Main.MENU,"return to island map")
+	_alphabet()
 	for activity in 6:
 		_enter(activity)
 		if app.activity!=activity:
@@ -149,12 +169,12 @@ func _run() -> void:
 		_settle()
 		_check(app.activity==-1 and app.current.reward==activity,"completion returns to map")
 		await process_frame
-	_check(app.journal.total()==35,"all 35 completed")
+	_check(app.journal.total()==75,"all 75 completed")
 	_enter(0)
 	_check(app.activity==0 and app.current_round==0,"replay at round zero")
 	_tap(Main.HOME)
 	_settle()
-	_check(app.activity==-1 and app.journal.total()==35,"replay retains all stars")
+	_check(app.activity==-1 and app.journal.total()==75,"replay retains all stars")
 	_tap(Main.MOTION)
 	app.journal.intro_seen=false
 	_tap(Main.CONTINUE)
@@ -162,6 +182,87 @@ func _run() -> void:
 	_check(app.activity==Main.VILLAGE,"reduced motion skips story")
 	print("Flow tests: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
+
+
+func _friends() -> void:
+	_tap(Main.FRIENDS)
+	_settle()
+	_check(app.activity==Main.BOOK,"friends book")
+	_tap(Main.Visit.slot(0)+Vector2(0,286))
+	_settle()
+	_check(app.activity==Main.QUEST,"visit via portrait")
+	_tap(Main.Visit.START)
+	_settle()
+	_check(app.activity==Main.PLAY and app.journal.quests[0]==1,"accept quest")
+	_tap(Main.HOME)
+	_settle()
+	_check(app.activity==Main.VILLAGE and app.current.near_friend==0,"book returns to Poppy")
+	for k in 3:
+		app.current.visit_friend(k)
+		_tap(app.current.BUTTON)
+		_settle()
+		_check(app.activity==Main.QUEST and not app._reward,"talk to friend %d"%k)
+		_tap(Main.Visit.PORTRAIT)
+		_tap(Main.Visit.START)
+		_settle()
+		_check(app.activity==Main.PLAY and app.current.kind==k,"begin task")
+		var scene=app.current
+		_tap(Main.HINT)
+		if k==0:
+			for i in 4:
+				_tap(scene.choice_position(i))
+				scene._process(0.55)
+			_tap(scene.submit_position())
+		else:
+			for i in 20:
+				if scene.solved:
+					break
+				_tap(scene.choice_position(scene.answer()))
+				scene._process(0.55)
+		_check(scene.solved,"quest completed")
+		scene._process(2.0)
+		_settle()
+		_check(app.activity==Main.QUEST and app._reward and app.journal.quests[k]==2,"badge awarded")
+		if k==1:
+			_tap(Vector2(907,651))
+			_settle()
+			_check(app.activity==Main.PLAY and app.current.replay and app.journal.quests[k]==2,"replay keeps badge")
+			_tap(Main.HOME)
+		else:
+			_tap(Main.Visit.START)
+		_settle()
+		_check(app.activity==Main.VILLAGE and app.current.near_friend==k and app.current.friends==2,"return with butterflies")
+	_check(app.journal.quests==[2,2,2] and app.journal.total()==0,"friendship independent of stars")
+
+
+func _alphabet() -> void:
+	var old = app.journal
+	app.journal=Journal.new("")
+	app.journal.sound=false
+	for i in [4,5]:
+		_enter(i)
+		_tap(Main.AZ)
+		_settle()
+		_check(app.activity==Main.ALPHABET and app.current.order.length()==26,"open alphabet")
+		_tap(Main.Visit.key(23))
+		_settle()
+		_check(app.activity==i and app.current.row.id=="box","choose X")
+		var scene=app.current
+		_tap(scene.choice_position(scene.answer()))
+		scene._process(2.1)
+		_check(app.current_round==scene.index and app.journal.earned(i,23),"out of order checkpoint")
+		_tap(Main.AZ)
+		_settle()
+		_tap(Main.UNDO)
+		_settle()
+		_check(app.current.row.id=="yoyo","cancel alphabet")
+		_tap(Main.HOME)
+		_settle()
+		_enter(i)
+		_check(app.current.index==0,"resume earliest missing letter")
+		_tap(Main.HOME)
+		_settle()
+	app.journal=old
 
 
 func _enter(i: int) -> void:

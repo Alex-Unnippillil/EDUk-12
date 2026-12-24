@@ -5,6 +5,7 @@ var checks := 0
 var failures := 0
 var entered := -1
 var tailor := false
+var met := -1
 
 
 func _initialize() -> void:
@@ -126,5 +127,56 @@ func _run() -> void:
 		var centre: Vector2 = world.cam.unproject_position(world.BUILDINGS[i])
 		_check(world._hit(centre)==i,"Fly directly to building %s"%i)
 	world.free()
+	_test_neighbours()
 	print("Village: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
+
+
+func _test_neighbours() -> void:
+	for i in 3:
+		var village = Village.instantiate()
+		village.quest_marks = [0,1,2]
+		village.meet_friend.connect(func(id: int): met=id)
+		root.add_child(village)
+		var resident = village.residents[i]
+		_check(village.near_friend==-1,"No accidental meeting in the plaza")
+		_check(resident.kind==i and resident.name==village.Friend.NAMES[i],"Character at the right landmark")
+		_check(village.quest_state(i)==i,"Available, active and finished styling")
+		_check(village.guides.show_alert(i),"Quest symbol visible from the plaza")
+		var badge: Vector2 = village.guides.alert_position(i)
+		_check(village._hit(badge)==7+i,"Symbol belongs to the right friend")
+		var point: Vector2 = village.friend_marker(i)
+		_check(village._hit(point)==7+i,"Tap the character directly")
+		_tap(point if i%2 else badge)
+		_settle(village)
+		_check(village.near_index==-1 and village.near_friend==i,"Land next to a friend")
+		_check(met==-1,"Let the player decide whether to start a conversation")
+		_check(village.get_player_position().distance_to(resident.position)>1.5,"Keep the pilot clear of the character")
+		_tap(village.BUTTON)
+		_check(met==i,"Start a quest with the large button")
+		met=-1
+		village.visit(-1)
+		var key: Key = [KEY_7, KEY_8, KEY_9][i]
+		_key(key)
+		_settle(village)
+		_check(met==-1 and village.near_friend==i,"Keyboard approach")
+		_key(key)
+		_check(met==i,"Second press meets the friend")
+		met=-1
+		village.visit_friend(i)
+		_key(KEY_SPACE)
+		_check(met==i,"Space talks to the nearby friend")
+		met=-1
+		_tap(village.friend_marker(i))
+		_check(met==i,"Touch the friend while standing nearby")
+		met=-1
+		resident.cheer()
+		resident._process(.29)
+		_check(resident._model.position.y>.20,"Cheer rises")
+		resident._process(1.14)
+		_check(is_zero_approx(resident._model.position.y),"Cheer lands")
+		resident.reduced_motion=true
+		resident.cheer()
+		resident._process(.28)
+		_check(is_zero_approx(resident._model.position.y),"Reduced motion holds feet steady")
+		village.free()

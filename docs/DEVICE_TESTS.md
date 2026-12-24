@@ -36,7 +36,7 @@ The Pages workflow runs [check_pages.cjs](../tools/check_pages.cjs) after deploy
 - [ ] Try all six looks and five colours. Cancel a change, save another, complete a round, wait for the next round and reload. Check that the saved outfit and completed round are restored.
 - [ ] Test sound on and off, portrait rotation advice and browser tabs losing focus. Check the sky and lake for streaked particles after changing scenes.
 
-## Play all 35 rounds
+## Play all 75 rounds
 
 | Activity | Test | Expected result |
 | --- | --- | --- |
@@ -44,12 +44,19 @@ The Pages workflow runs [check_pages.cjs](../tools/check_pages.cjs) after deploy
 | Pattern Pier · 6 | Try a wrong token, request a hint and fill a missing item at the start, middle and end of a sequence. Undo a correct move in a multi-gap round. | The pattern stays visible. Feedback permits another try. Undo reopens one gap. |
 | Shape Studio · 6 | Build the cottage and owl. Try a mismatched piece and a cancelled drag. Check rotations, overlapping layers and undo before the last piece. | The active outline and matching piece stay recognizable. Only an accepted choice adds a layer. |
 | Lily Trail · 6 | Tap a pad, try open water with a direction button, then follow a hint. Queue arrows, undo before launch and run a partial route. | Each arrow moves one pad. A blocked direction offers guidance. The flower ends the round once. |
-| Letter Grove · 6 | Match uppercase to lowercase by tapping, dragging and using number keys. Try the wrong answer, a cancelled drag and undo. | The first two rounds offer two choices, then three. Wrong answers can be retried. |
-| Sound Safari · 6 | Listen to sun, moon, fish, leaf, apple and nest. Replay the picture, leave while the narrator speaks and retry muted. | The voice stops on exit or a correct answer. The written cue is available with sound off. |
+| Letter Grove · 26 | Match uppercase to lowercase by tapping, dragging and using number keys. Try the wrong answer, a cancelled drag and undo. | The first two rounds offer two choices, then three. Wrong answers can be retried. |
+| Sound Safari · 26 | Listen to all 26 words. Check the Q before U in queen and the final X in box. Replay the picture, leave while the narrator speaks and retry muted. | The voice stops on exit or a correct answer. The written cue is available with sound off. |
+
+## Friendship quests and free letter selection
+
+- [ ] Meet each resident with the touch marker and the Friends book. Check speech replay, subtitles, mute, reduced motion, a cancelled touch and an interruption. Fly over each friend to check clearance.
+- [ ] Give Poppy three, five and four carrots. Check overfill recovery. Try Maple’s biggest jar first and use the hint. Take a detour on Sunny’s pond, undo after collecting a duckling, then return to the nest with all three.
+- [ ] Finish each quest twice. Verify the three keepsakes, the changed replay layouts and the return to each friend. Check that badges remain separate from stars. Reload after accepting and after finishing.
+- [ ] Load an older journal with all 35 earlier stars. Each literacy island should open at B. Select Z from A–Z, solve it, reload, then confirm that Z stays earned and B is still available. Try X and Q in both activities with sound on and off.
 
 ## State, comfort and performance
 
-- [ ] Finish one round in each activity. Return home midway through the next round, close the app fully and reopen it offline. Completed rounds and settings persist. The unfinished round can restart. Replay a finished island and confirm the total stays at or below 35.
+- [ ] Finish one round in each activity. Return home midway through the next round, close the app fully and reopen it offline. Completed rounds and settings persist. The unfinished round can restart. Replay a finished island and confirm the total stays at or below 75.
 - [ ] Test sound off, reduced motion and low power individually and together. Reopen the app after each change. Look for quiet scenery, stable touch targets, visual success cues without sound and readable icons in low power mode.
 - [ ] Check small screens, grayscale and low brightness. Try playing without reading instructions or relying on colour alone. Flag any required gesture that has no tap alternative, or any hint that obscures a target.
 - [ ] Run a 15-minute loop across all islands on each phone. Record cold launch time, typical and 95th-percentile frame time, peak memory, thermal warnings and input stalls. Compare early and late runs. The frame budgets are 16.7 ms at 60 FPS and 33.3 ms at 30 FPS in low power mode.

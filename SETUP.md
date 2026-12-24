@@ -21,13 +21,13 @@ $env:GODOT = 'C:\Godot\Godot_v4.8-stable_win64_console.exe'
 py -3 tools/verify.py --packs
 ```
 
-On macOS or Linux, use `python3 tools/verify.py --packs`. Remove `--packs` to run only the import and seven headless suites. The full command exports and launches Android and iOS resource packs inside `build/` and checks their contents. A PCK holds game resources. Launching a PCK in the desktop engine does not test phone hardware, native permissions, platform signing or installation.
+On macOS or Linux, use `python3 tools/verify.py --packs`. Remove `--packs` to run only the import and eight headless suites. The full command exports and launches Android and iOS resource packs inside `build/` and checks their contents. A PCK holds game resources. Launching a PCK in the desktop engine does not test phone hardware, native permissions, platform signing or installation.
 
 Use [the device checklist](docs/DEVICE_TESTS.md) after creating native builds. Both presets are configured in [game/export_presets.cfg](game/export_presets.cfg). Keep the content files and font licence in their include filters and the test folders in the exclusions.
 
 ## Browser and GitHub Pages
 
-Play at [alex-unnippillil.github.io/EDUk-12](https://alex-unnippillil.github.io/EDUk-12/). GitHub Pages uses **GitHub Actions** as its publishing source. [The workflow](.github/workflows/pages.yml) checks out main, verifies the Godot archive checksums, installs single-threaded Web templates, runs the seven suites, then publishes the exported site. Only the deployment job has Pages write access. A final read-only job opens the public URL in Chrome and checks the outfit studio, cutscene, village, literacy games and saved progress. Browser test failures are reported separately after deployment. There is no separate web fork or compiled binary committed to Git.
+Play at [alex-unnippillil.github.io/EDUk-12](https://alex-unnippillil.github.io/EDUk-12/). GitHub Pages uses **GitHub Actions** as its publishing source. [The workflow](.github/workflows/pages.yml) checks out main, verifies the Godot archive checksums, installs single-threaded Web templates, runs the eight suites, then publishes the exported site. Only the deployment job has Pages write access. A final read-only job opens the public URL in Chrome and checks the outfit studio, cutscene, village, a friend request, Carrot Patch, both literacy games, the A–Z picker and saved progress after a reload. Browser test failures are reported separately after deployment. There is no separate web fork or compiled binary committed to Git.
 
 The [loading screen](game/web/index.html) is a Godot template. Serve its **exported** output through HTTP. Opening the template directly will leave unexpanded placeholders. Install the matching Godot 4.8 Standard templates from the editor first. After verification run the following commands from the repository root.
 
@@ -46,7 +46,7 @@ The built site includes index.html, index.js, index.wasm, index.pck, the splash 
 
 1. Install matching Standard export templates via **Editor > Manage Export Templates**. Under **Project > Export > Android** follow the Java and Android SDK setup link if needed. Godot 4.8 also offers manual setup with OpenJDK 17 and the Android SDK.
 2. Replace the example package name with a unique permanent identifier that you control. Confirm ARM64 and leave unnecessary permissions disabled. Create the build directory. Start with an APK and **Export With Debug** for USB testing on a physical phone.
-3. Install the APK using `adb install -r build/lantern-cove.apk` with a connected, authorized development device. Play all six activities with networking disabled, resume after backgrounding and test an interruption while dragging.
+3. Install the APK using `adb install -r build/lantern-cove.apk` with a connected, authorized development device. Play all six activities and three quests with networking disabled, resume after backgrounding and test an interruption while dragging.
 4. For a Play build, install the Android build template, enable Gradle Build, switch the export format and output path to AAB, increment the version code and configure a private release upload key. Disable debug export. Submit the signed bundle to a Play internal test track first.
 
 [Android setup](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html) • [Gradle builds](https://docs.godotengine.org/en/stable/tutorials/export/android_gradle_build.html)

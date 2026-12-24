@@ -21,6 +21,7 @@ var _motes: Decorations
 var _petals: Decorations
 var _wisps: Decorations
 var _seconds := 0.0
+var _accumulated := 0.0
 
 
 func _ready() -> void:
@@ -46,6 +47,8 @@ func _ready() -> void:
 		_petals = _batch("Blossoms", PETALS, Color("ffc1bf"))
 		_wisps = _batch("Chimney", WISPS, Color("b3d2db"))
 		_lantern_halations()
+	if _water:
+		_water.set_shader_parameter("lake_seconds", _seconds)
 	_draw_motion()
 	set_process(not reduced_motion and (_water != null or _motes != null))
 
@@ -53,15 +56,15 @@ func _ready() -> void:
 func _light_bay(bay: Node) -> void:
 	var sun := bay.get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
-		sun.light_color = Color("ffdbac")
-		sun.light_energy = 1.32
+		sun.light_color = Color("ffe1bc")
+		sun.light_energy = 1.19
 		sun.rotation_degrees = Vector3(-43, -38, 0)
 		sun.shadow_enabled = false
 	var sky := bay.get_node_or_null("Environment") as WorldEnvironment
 	if sky and sky.environment:
 		# Cool fill keeps faces and silhouettes readable in the evening light.
 		sky.environment = sky.environment.duplicate() as Environment
-		sky.environment.ambient_light_color = Color("b9d6ff")
+		sky.environment.ambient_light_color = Color("ccdcff")
 		sky.environment.ambient_light_energy = 0.83
 		sky.environment.background_color = Color("89bada")
 
@@ -146,14 +149,18 @@ func _lantern_halations() -> void:
 
 
 func _process(delta: float) -> void:
+	# Keep water smooth but update small distant decorations at most 30 Hz.
 	_seconds += minf(delta, 0.12)
-	_draw_motion()
+	if _water:
+		_water.set_shader_parameter("lake_seconds", _seconds)
+	_accumulated+=delta
+	if _accumulated>=1.0/30.0:
+		_accumulated=fmod(_accumulated,1.0/30.0)
+		_draw_motion()
 
 
 func _draw_motion() -> void:
 	var t := _seconds
-	if _water:
-		_water.set_shader_parameter("lake_seconds", t)
 	if not _motes:
 		return
 	for i in _beds.size():

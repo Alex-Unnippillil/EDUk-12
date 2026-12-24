@@ -1,6 +1,6 @@
 extends Node3D
-## Letter Grove pairs upper and lower case. Sound Safari connects initial
-## phonemes with the same lowercase tiles. Both are playable with sound off.
+## Letter Grove pairs upper and lower case. Sound Safari connects phonemes
+## and letter groups with the same lowercase tiles. Both are playable with sound off.
 signal placed
 signal round_completed(index: int)
 signal finished
@@ -22,6 +22,8 @@ const PICTURE := Vector2(640,281)
 
 var phonics := false
 var start_index := 0
+var collected := 0
+var _linear_replay := false
 var reduced_motion := false
 var sound := true
 var look := 0
@@ -48,6 +50,7 @@ var guide: Node3D
 var stage: Node3D
 var target: Node3D
 var caption: Node3D
+var pair: Node3D
 var speaker: Node3D
 var tokens: Array[Node3D] = []
 var sparks: Array[Node3D] = []
@@ -59,14 +62,19 @@ var hint_rings: Array[Node3D] = []
 static func valid(data: Variant) -> bool:
 	if not data is Dictionary or data.get("version") != 1:
 		return false
-	if not data.get("rounds") is Array or data.rounds.is_empty():
+	if not data.get("rounds") is Array or data.rounds.size()!=Art.WORDS.size():
 		return false
 	var ids := {}
 	for item in data.rounds:
 		if not item is Dictionary or item.get("id") not in Art.WORDS or ids.has(item.id):
 			return false
 		ids[item.id] = true
-		var target_letter: String = item.id[0]
+		var focus: String = {"box":"final","queen":"qu"}.get(item.id,"initial")
+		if item.get("focus","initial") != focus:
+			return false
+		if item.get("display",item.id) != ("yo-yo" if item.id=="yoyo" else item.id):
+			return false
+		var target_letter: String = item.id[-1] if focus=="final" else item.id[0]
 		if item.get("letter") != target_letter.to_upper():
 			return false
 		for key in ["grove","safari"]:
@@ -74,7 +82,7 @@ static func valid(data: Variant) -> bool:
 			if not options is Array or options.size() not in [2,3] or target_letter not in options:
 				return false
 			for option in options:
-				if not option is String or option.length()!=1 or option not in "smflan" or options.count(option)!=1:
+				if not option is String or option.length()!=1 or option not in Type.LOWER or options.count(option)!=1:
 					return false
 	return true
 
@@ -87,6 +95,9 @@ func _ready() -> void:
 		set_process_input(false)
 		return
 	rows = data.rounds
+	var full_set := (1<<rows.size())-1
+	collected &= full_set
+	_linear_replay = collected==full_set
 	index = clampi(start_index,0,rows.size()-1)
 	$Bay/Habitat.reduced_motion = reduced_motion
 	guide = FRIEND.instantiate()
@@ -120,7 +131,12 @@ func _open() -> void:
 	if phonics:
 		var board := Toys.panel(stage,camera,PICTURE,15.5)
 		target = Art.safari(board,row.id)
-		caption = Art.caption(board,row.id)
+		var focus: String = row.get("focus","initial")
+		caption = Art.caption(board,row.get("display",row.id),focus)
+		pair = null
+		if focus!="initial":
+			var cue := Toys.panel(stage,camera,Vector2(362,257),14.5)
+			pair = Art.sound_pair(cue,focus)
 		var clip := "res://audio/%s.wav" % row.id
 		if sound and ResourceLoader.exists(clip):
 			voice.stream = load(clip)
@@ -136,7 +152,7 @@ func _open() -> void:
 		var glow := Toys.piece(token,"circle",Vector3(0,-1,-30),94,"#fff495")
 		hint_rings.append(glow)
 		Art.disc(token,82,Art.CREAM,Art.MINT if phonics else Art.GOLD)
-		Type.make(token,choices[i],Vector3(0,10 if choices[i] in "asmn" else 0,21),1.05,Art.INK)
+		Type.medallion(token,choices[i],21,62,Art.INK)
 		tokens.append(token)
 	for i in 9:
 		var spark := Toys.panel(stage,camera,_destination(),12.0)
@@ -284,6 +300,18 @@ func _arrival() -> float:
 	return 0.10 if reduced_motion else 0.43
 
 
+func _next_index() -> int:
+	# The picker may start on any letter, even one already earned. Only wrap
+	# unfinished sets. A complete set permits a linear replay up to Z.
+	if _linear_replay:
+		return index+1 if index+1<rows.size() else -1
+	for step in range(1,rows.size()):
+		var next := (index+step) % rows.size()
+		if (collected & (1<<next))==0:
+			return next
+	return -1
+
+
 func _process(dt: float) -> void:
 	if phase=="end":
 		return
@@ -299,13 +327,15 @@ func _process(dt: float) -> void:
 		var previous := celebrate
 		celebrate += dt
 		if previous < _arrival() and celebrate >= _arrival():
+			collected |= 1<<index
 			round_completed.emit(index)
 		if celebrate>=(0.9 if reduced_motion else 1.85):
-			if index+1==rows.size():
+			var next := _next_index()
+			if next<0:
 				phase = "end"
 				finished.emit()
 			else:
-				index += 1
+				index = next
 				_open()
 			return
 	_pose()
@@ -320,7 +350,13 @@ func _pose() -> void:
 	if phonics:
 		speaker.visible = not success and voice.stream!=null
 		caption.visible = success or attempts>0 or hint or voice.stream==null
-		target.scale = Vector3.ONE*(1.0+0.025*pulse+0.09*cheer)
+		if pair:
+			pair.get_node("Reveal").visible = caption.visible
+			pair.get_node("Prompt").visible = not caption.visible
+		target.scale = Vector3.ONE*(1.0+0.012*pulse+0.05*cheer)
+		if not reduced_motion:
+			Art.Props.pose(target,row.id,elapsed,cheer)
+			caption.get_node("Focus").position.y = 12.0+3.0*cheer
 		if speaker.visible:
 			for i in 3:
 				var wave: Node3D = speaker.get_node("Wave"+str(i))
@@ -354,6 +390,8 @@ func _pose() -> void:
 				point.x += 12*sin(36*recoil)
 		var depth := 13.7-1.1*rise
 		tokens[i].position = camera.project_position(point,depth)
+		tokens[i].rotation.y = 0.32*rise
+		tokens[i].rotation.z = 0.13*rise*signf(point.x-home.x)
 		tokens[i].scale = Vector3.ONE * (2*depth*tan(deg_to_rad(camera.fov/2))/720) * size
 	for i in sparks.size():
 		var spark := sparks[i]

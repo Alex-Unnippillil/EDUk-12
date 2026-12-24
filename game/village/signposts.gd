@@ -59,10 +59,55 @@ func show_sign(i: int) -> bool:
 	var p := label_position(i)
 	if p.x<103 or p.x>1177 or p.y<165 or p.y>675 or i==world.near_index:
 		return false
-	if world.near_index>=0 and p.y>550 and absf(p.x-640)<288:
+	if (world.near_index>=0 or world.near_friend>=0) and p.y>550 and absf(p.x-640)<288:
 		return false
 	var character: Vector2 = world.cam.unproject_position(world.pilot.position)
 	return absf(p.x-character.x)>134 or absf(p.y-character.y)>85
+
+
+func alert_position(i: int) -> Vector2:
+	var wave := 0.0 if world.reduced_motion else 3.0*sin(3.0*world.clock+i)
+	return world.friend_marker(i)+Vector2(52 if i==0 else -53,(-31 if i==2 else -46)+wave)
+
+
+func show_alert(i: int) -> bool:
+	var p := alert_position(i)
+	if world.near_friend==i or p.x<26 or p.x>1254 or p.y<161 or p.y>670:
+		return false
+	if (world.near_index>=0 or world.near_friend>=0) and p.y>550 and absf(p.x-640)<238:
+		return false
+	for j in world.GATES.size():
+		if show_sign(j):
+			var d := p-label_position(j)
+			if absf(d.x)<127 and absf(d.y)<52:
+				return false
+	return p.distance_to(world.cam.unproject_position(world.pilot.position))>75
+
+
+func _heart(p: Vector2, size: float, paint: Color) -> void:
+	for side in [-1,1]:
+		draw_circle(p+Vector2(0.40*side,-.29)*size,.57*size,paint,true,-1,true)
+	draw_colored_polygon(PackedVector2Array([p+Vector2(-.91,-.04)*size,
+			p+Vector2(0,.97)*size,p+Vector2(.91,-.04)*size]),paint)
+
+
+func _alert(i: int) -> void:
+	var p := alert_position(i)
+	var state: int = world.quest_state(i)
+	var centre: Color = [GOLD,MINT,Color("#ff7f9a")][state]
+	var side := -1 if i==0 else 1
+	var r := 23 if world.target_index==i+7 else 20
+	draw_circle(p+Vector2(0,3),r+3,Color(.14,.08,.21,.32),true,-1,true)
+	draw_circle(p,r+3,CREAM,true,-1,true)
+	draw_colored_polygon(PackedVector2Array([p+Vector2(0,8),p+Vector2(side*21,26),
+			p+Vector2(side*17,0)]),CREAM)
+	draw_circle(p,r,centre,true,-1,true)
+	match state:
+		0: _label(p,"!",29,INK)
+		1:
+			draw_colored_polygon(PackedVector2Array([p+Vector2(-6,-10),p+Vector2(-6,10),
+				p+Vector2(10,0)]),INK)
+		2: _heart(p,12,CREAM)
 
 
 func _draw() -> void:
@@ -75,7 +120,18 @@ func _draw() -> void:
 		_badge(p,197,52,INK,edge)
 		_emblem(i,p+Vector2(-71,0))
 		_label(p+Vector2(18,0),world.TITLES[i],20,CREAM)
-	if world.near_index>=0:
+	for i in world.RESIDENTS.size():
+		if show_alert(i):
+			_alert(i)
+	if world.near_friend>=0:
+		var p: Vector2 = world.BUTTON
+		var id: int = world.near_friend
+		var state: int = world.quest_state(id)
+		var caption: String = ["Meet ","Help ","Visit "][state]+world.Friend.NAMES[id]
+		_badge(p,324,81,Color("#ffcc73") if state==0 else MINT,CREAM)
+		_heart(p+Vector2(-111,0),18,Color("#d84063"))
+		_label(p+Vector2(19,0),caption,29,INK)
+	elif world.near_index>=0:
 		var p: Vector2 = world.BUTTON
 		_badge(p,352,82,GOLD,CREAM)
 		draw_colored_polygon(PackedVector2Array([p+Vector2(-135,-15),p+Vector2(-135,15),p+Vector2(-109,0)]),INK)

@@ -2,11 +2,18 @@ extends Node3D
 ## Three-dimensional, walkable landing area. The convex meadow follows the
 ## shoreline and keeps all six doorsteps reachable by a straight flight.
 signal enter_activity(id: int)
+signal meet_friend(id: int)
 signal customize_requested
 
 const Toys = preload("res://world/toys.gd")
 const Actor = preload("res://world/firefly_actor.gd")
 const Wardrobe = preload("res://app/wardrobe.gd")
+const Friend = preload("res://village/friend.gd")
+const SHADOW = preload("res://village/soft_shadow.gdshader")
+const WINGS = preload("res://village/wings.gdshader")
+const MOTES = preload("res://village/motes.gdshader")
+const RESIDENTS := [Vector2(-5.60,3.32), Vector2(5.64,3.32), Vector2(3.58,.26)]
+const MEETING_SPOTS := [Vector2(-3.84,3.08),Vector2(3.91,3.08),Vector2(1.84,.1)]
 const TITLES := ["Firefly Ferry","Pattern Pier","Shape Studio","Lily Trail","Letter Grove","Sound Safari"]
 const GATES := [
 	Vector2(0,6.28), Vector2(-9.75,0), Vector2(0,-6.1),
@@ -22,7 +29,7 @@ const BUTTON := Vector2(640,636)
 const MOUSE := -1
 const NONE := -99
 const SPEED := 5.45
-const BLOOMS := [Vector2(-5.6,3.36),Vector2(5.3,3.28),Vector2(-2.4,-3.66),
+const BLOOMS := [Vector2(-2.82,2.49),Vector2(2.43,3.61),Vector2(-2.4,-3.66),
 	Vector2(2.68,-3.32),Vector2(0.7,4.05)]
 const TINT := ["#ff7085","#4bdaf4","#c09aff","#ff9e49","#f8e25e"]
 
@@ -31,6 +38,14 @@ var look := 0
 var progress: Array = []
 var spawn_index := -1
 var near_index := -1
+var near_friend := -1
+var quest_marks: Array = [0,0,0]
+var residents: Array[Friend] = []
+var _shade := ShaderMaterial.new()
+var _wing_mat := ShaderMaterial.new()
+var _petals: ShaderMaterial
+static var _butterfly_meshes: Array[ArrayMesh] = []
+var _lift := 0.0
 var target_index := -1
 var flying := false
 var clock := 0.0
@@ -51,7 +66,6 @@ var _speed := Vector2.ZERO
 var _tracker := Vector2.ZERO
 var _shadow: Node3D
 var _circle: Node3D
-var _glints: Array[MeshInstance3D] = []
 var _water: ShaderMaterial
 var _idle := 0.0
 var _wheel: Node3D
@@ -68,7 +82,10 @@ func _ready() -> void:
 	_wheel = $Landscape.find_child("Wheel",true,false)
 	_water = $Water.get_active_material(0)
 	$Ferry.scale = Vector3.ONE*0.71
-	_shadow = Toys.ball(self,Vector3.ZERO,Vector3(.65,.028,.4),"#826139")
+	_shade.shader = SHADOW
+	_shadow = _soft_shadow(Vector2.ZERO,Vector2(1.98,1.33))
+	_create_residents()
+	_garden_shade()
 	_circle = _make_ring(.38,.49,"#fff7ba")
 	for i in GATES.size():
 		var ring := _make_ring(.86,.96,"#fff292" if _has_progress(i) else "#fff7ca")
@@ -96,37 +113,145 @@ func _make_ring(inside: float, outside: float, tint: String) -> Node3D:
 	return Toys.add(self,ring,Vector3.ZERO,tint)
 
 
+static func _butterfly(index: int) -> ArrayMesh:
+	# Bake seven little ellipsoids into one indexed mesh per colour. A shared
+	# shader folds the wings, avoiding 30 draw calls and 10 transform writes.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ball := SphereMesh.new()
+	ball.radial_segments = 9
+	ball.rings = 4
+	ball.radius = 1.0
+	ball.height = 2.0
+	var source := ball.get_mesh_arrays()
+	var wings := []
+	for side in [-1,1]:
+		wings.append([Vector3(side*.21,.13,0),Vector3(.192,.211,.052),TINT[index]])
+		wings.append([Vector3(side*.131,-.128,0),Vector3(.137,.125,.04),TINT[index]])
+		wings.append([Vector3(side*.244,.148,.05),Vector3(.066,.067,.031),"#fff7bc"])
+	wings.append([Vector3.ZERO,Vector3(.052,.218,.07),"#402e5a"])
+	var base := 0
+	var points: PackedVector3Array = source[Mesh.ARRAY_VERTEX]
+	for i in wings.size():
+		var radii: Vector3 = wings[i][1]
+		surface.set_uv(Vector2(1.0 if i<6 else 0.0,index))
+		surface.set_color(Color(wings[i][2]))
+		for v in points:
+			surface.set_normal((v / radii).normalized())
+			surface.add_vertex(wings[i][0]+v*radii)
+		for element in source[Mesh.ARRAY_INDEX]:
+			surface.add_index(base+element)
+		base += points.size()
+	return surface.commit()
+
+
 func _make_garden() -> void:
 	# Five little friends hide along the paths. They follow for this visit only.
+	_wing_mat.shader = WINGS
 	for i in BLOOMS.size():
-		var bug := Node3D.new()
+		if _butterfly_meshes.size()<=i:
+			_butterfly_meshes.append(_butterfly(i))
+		var bug := MeshInstance3D.new()
+		bug.mesh = _butterfly_meshes[i]
+		bug.material_override = _wing_mat
+		bug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bug.extra_cull_margin = .5
 		add_child(bug)
-		for side in [-1,1]:
-			var wing := Node3D.new()
-			bug.add_child(wing)
-			Toys.ball(wing, Vector3(side*.21,.13,0),Vector3(.192,.211,.052),TINT[i])
-			Toys.ball(wing, Vector3(side*.131,-.128,0),Vector3(.137,.125,.04),TINT[i])
-			Toys.ball(wing,Vector3(side*.244,.148,.05),Vector3(.066,.067,.031),"#fff7bc")
-		Toys.ball(bug,Vector3.ZERO,Vector3(.052,.218,.07),"#402e5a")
 		bug.position = _ground(BLOOMS[i],.83)
 		bug.rotation.x = -.46
 		butterflies.append(bug)
 		discoveries.append(false)
-	var glitter := SphereMesh.new()
-	glitter.radial_segments = 5
-	glitter.rings = 3
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_color = Color("#fff5b2")
-	glitter.material = paint
 	if not reduced_motion:
-		# Reuse the same tiny sphere without streaming instance buffers on WebGL.
-		for i in 16:
-			var mote := MeshInstance3D.new()
-			mote.mesh = glitter
-			mote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mote)
-			_glints.append(mote)
+		_make_petals()
+
+
+func _soft_shadow(at: Vector2, extent: Vector2) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := PlaneMesh.new()
+	mesh.size = extent
+	mesh.material = _shade
+	node.mesh = mesh
+	node.position = _ground(at,.133)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+
+func _garden_shade() -> void:
+	for v in BUILDINGS:
+		if v.z<2:
+			_soft_shadow(Vector2(v.x+.32,v.z+.4),Vector2(6.1,5.76))
+	for sign_x in [-1,1]:
+		_soft_shadow(Vector2(7.4*sign_x,3.36),Vector2(3.27,1.97))
+		_soft_shadow(Vector2(4.17*sign_x,3.86),Vector2(3.5,2.35))
+		_soft_shadow(Vector2(3.9*sign_x,-6.16),Vector2(7.5,3.31))
+		_soft_shadow(Vector2(10.51*sign_x,3.36),Vector2(4.93,3.37))
+
+
+func _make_petals() -> void:
+	var petals := SurfaceTool.new()
+	petals.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var random := RandomNumberGenerator.new()
+	random.seed = 7183
+	for i in 52:
+		var theta := i * 2.39996
+		var inner := i<18
+		var centre := Vector3(cos(theta)*(8.9 if inner else 10.5),
+			random.randf_range(.6,2.7),sin(theta)*(5.65 if inner else 7.6))
+		var tint := Color("#fff7a0") if inner else (Color("#ffd0d3") if i%2 else Color("#ffaea7"))
+		var size := random.randf_range(.028,.073) if inner else random.randf_range(.052,.097)
+		var side := Vector3(cos(theta),sin(theta),0)*size
+		var top := Vector3(-sin(theta),cos(theta),.35)*size*1.42
+		petals.set_uv(Vector2(random.randf(),0))
+		petals.set_color(tint)
+		for point in [-side,top,side,side,-top,-side]:
+			petals.add_vertex(centre+point)
+	var node := MeshInstance3D.new()
+	node.mesh = petals.commit()
+	node.extra_cull_margin = 1
+	_petals = ShaderMaterial.new()
+	_petals.shader = MOTES
+	node.material_override = _petals
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+func _create_residents() -> void:
+	for i in RESIDENTS.size():
+		var buddy := Friend.new()
+		buddy.name = Friend.NAMES[i]
+		buddy.kind = i
+		buddy.head_pitch = -.47
+		buddy.reduced_motion = reduced_motion
+		buddy.position = _ground(RESIDENTS[i],.152)
+		buddy.rotation.y = .20 if i==0 else -.19
+		buddy.scale = Vector3.ONE*(.98 if i==0 else 1.02)
+		add_child(buddy)
+		residents.append(buddy)
+		_soft_shadow(RESIDENTS[i],Vector2(2.10,1.31))
+
+
+func visit_friend(i: int) -> void:
+	if i>=0 and i<RESIDENTS.size():
+		restore_position(_ground(MEETING_SPOTS[i],1.36))
+
+
+func friend_marker(i: int) -> Vector2:
+	return cam.unproject_position(_ground(RESIDENTS[i],1.44))
+
+
+func quest_state(i: int) -> int:
+	return clampi(int(quest_marks[i]),0,2) if i>=0 and i<quest_marks.size() else 0
+
+
+func _approach_friend(i: int) -> void:
+	if near_friend==i:
+		activate()
+	else:
+		target_index = 7+i
+		_goal = MEETING_SPOTS[i]
+		flying = true
+		residents[i].greet()
 
 
 func visit(index: int) -> void:
@@ -145,7 +270,7 @@ func restore_position(p: Vector3) -> void:
 	flying = false
 	_cancel()
 	_camera()
-	pilot.position = _ground(_position,1.36)
+	pilot.position = _ground(_position,1.36+_lift)
 	_shadow.position = _ground(_position,.166)
 	_circle.visible = false
 
@@ -166,6 +291,8 @@ func get_player_position() -> Vector3:
 func activate() -> void:
 	if near_index>=0:
 		enter_activity.emit(near_index)
+	elif near_friend>=0:
+		meet_friend.emit(near_friend)
 
 
 func _focus(i: int) -> void:
@@ -232,13 +359,30 @@ func _update_nearby() -> void:
 		if _position.distance_to(GATES[i]) < 1.8:
 			near_index = i
 			break
+	var previous := near_friend
+	near_friend = -1
+	var closest := 2.10
+	for i in RESIDENTS.size():
+		var offset: Vector2 = _position-RESIDENTS[i]
+		var d := offset.length()
+		residents[i].gaze_at(Vector2(offset.x*.53,-offset.y*.32)*(1.0-smoothstep(1.8,4.9,d)))
+		if d<closest and near_index<0:
+			near_friend = i
+			closest = d
+	if previous!=near_friend and near_friend>=0:
+		if quest_state(near_friend)==2:
+			residents[near_friend].cheer()
+		else:
+			residents[near_friend].greet()
+	# Pip can glide over a resident without intersecting their head.
+	_lift = 2.17*(1.0-smoothstep(.37,1.58,closest))
 
 
 func _pose(dt: float) -> void:
 	var time := 0.0 if reduced_motion else clock
 	var momentum := _speed/SPEED
 	var energy := minf(1,momentum.length())
-	pilot.position = _ground(_position,1.36 + .085*sin(time*2.55))
+	pilot.position = _ground(_position,1.36 + _lift + .085*sin(time*2.55))
 	pilot.rotation.y = lerp_angle(pilot.rotation.y,momentum.x*.96,1.0-exp(-dt*9.0))
 	_actor.aim = Vector2(momentum.x,-momentum.y)
 	_actor.bank = momentum.x
@@ -255,14 +399,8 @@ func _pose(dt: float) -> void:
 	$Ferry.position = Vector3(0,-.54+.052*sin(1.8*time),11.35)
 	$Ferry.rotation = Vector3(.02*sin(time),.11*sin(1.4*time),.027*sin(1.2*time))
 	_troupe(time,dt)
-	if not reduced_motion:
-		for i in _glints.size():
-			var a := i*2.4
-			var loc := Vector3(cos(a)*8.87+.49*sin(time+a),.77+.48*sin(time*1.7+i),
-					sin(a)*5.91+.39*cos(time+a))
-			var size := .024+.061*smoothstep(0.0,1.0,sin(time*3.1+a))
-			_glints[i].position = loc
-			_glints[i].scale = Vector3.ONE*size
+	if _petals:
+		_petals.set_shader_parameter("elapsed",time)
 	guides.queue_redraw()
 
 
@@ -282,9 +420,7 @@ func _troupe(time: float, dt: float, discover := true) -> void:
 		else:
 			anchor = _ground(BLOOMS[i],.83+.11*sin(time*3.3+i))
 		bug.position = anchor if reduced_motion else bug.position.lerp(anchor,1.0-exp(-dt*6.3))
-		var flutter := .43+.45*sin(time*11.7+i)
-		bug.get_child(0).rotation.y = flutter
-		bug.get_child(1).rotation.y = -flutter
+	_wing_mat.set_shader_parameter("elapsed",time)
 
 
 func _process(dt: float) -> void:
@@ -300,7 +436,7 @@ func marker(i: int) -> Vector2:
 
 
 func _hit(p: Vector2) -> int:
-	if near_index>=0 and absf(p.x-BUTTON.x)<185 and absf(p.y-BUTTON.y)<48:
+	if (near_index>=0 or near_friend>=0) and absf(p.x-BUTTON.x)<185 and absf(p.y-BUTTON.y)<48:
 		return 6
 	if p.y<132:
 		return -1
@@ -311,6 +447,11 @@ func _hit(p: Vector2) -> int:
 				return i
 		if p.distance_to(marker(i))<58:
 			return i
+	for i in RESIDENTS.size():
+		if p.distance_to(friend_marker(i))<57:
+			return 7+i
+		if guides.show_alert(i) and p.distance_to(guides.alert_position(i))<36:
+			return 7+i
 	# A child can point straight at a house or jetty as well as the nameplate.
 	for i in BUILDINGS.size():
 		var centre: Vector2 = cam.unproject_position(BUILDINGS[i])
@@ -355,6 +496,8 @@ func _input(event: InputEvent) -> void:
 			customize_requested.emit()
 		elif event.pressed and k>=KEY_1 and k<=KEY_6:
 			_focus(k-KEY_1)
+		elif event.pressed and k>=KEY_7 and k<=KEY_9:
+			_approach_friend(k-KEY_7)
 		return
 	if event is InputEventScreenTouch:
 		_pointer(event.index,event.position,event.pressed,event.canceled)
@@ -389,6 +532,8 @@ func _pointer(finger: int, p: Vector2, down: bool, cancelled: bool) -> void:
 			activate()
 		elif _pressed>=0 and _pressed<6 and _hit(p)==_pressed:
 			_focus(_pressed)
+		elif _pressed>=7 and _pressed<=9 and _hit(p)==_pressed:
+			_approach_friend(_pressed-7)
 		elif _pressed<0 and p.y>=132:
 			_goal = _destination(p)
 			target_index = -1

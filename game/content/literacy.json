@@ -4,14 +4,34 @@
   "locale": "en-CA",
   "activities": {
     "grove": "literacy.alphabet.match_case",
-    "safari": "literacy.phonics.initial_sound"
+    "safari": "literacy.phonics.letter_sounds"
   },
   "rounds": [
-    { "id": "sun",   "letter": "S", "grove": ["m", "s"],      "safari": ["s", "m"] },
-    { "id": "moon",  "letter": "M", "grove": ["m", "s"],      "safari": ["f", "m"] },
-    { "id": "fish",  "letter": "F", "grove": ["s", "m", "f"], "safari": ["s", "f", "m"] },
-    { "id": "leaf",  "letter": "L", "grove": ["l", "f", "s"], "safari": ["m", "a", "l"] },
-    { "id": "apple", "letter": "A", "grove": ["n", "a", "l"], "safari": ["a", "l", "f"] },
-    { "id": "nest",  "letter": "N", "grove": ["a", "m", "n"], "safari": ["m", "s", "n"] }
+    {"id": "sun", "letter": "S", "grove": ["m", "s"], "safari": ["s", "m"]},
+    {"id": "moon", "letter": "M", "grove": ["m", "s"], "safari": ["f", "m"]},
+    {"id": "fish", "letter": "F", "grove": ["s", "m", "f"], "safari": ["s", "f", "m"]},
+    {"id": "leaf", "letter": "L", "grove": ["l", "f", "s"], "safari": ["m", "a", "l"]},
+    {"id": "apple", "letter": "A", "grove": ["n", "a", "l"], "safari": ["a", "l", "f"]},
+    {"id": "nest", "letter": "N", "grove": ["a", "m", "n"], "safari": ["m", "s", "n"]},
+    {"id": "ball", "letter": "B", "grove": ["b", "d", "p"], "safari": ["l", "b", "r"]},
+    {"id": "cat", "letter": "C", "grove": ["o", "c", "g"], "safari": ["c", "t", "n"]},
+    {"id": "duck", "letter": "D", "grove": ["b", "a", "d"], "safari": ["t", "l", "d"]},
+    {"id": "egg", "letter": "E", "grove": ["e", "c", "f"], "safari": ["i", "e", "d"]},
+    {"id": "goat", "letter": "G", "grove": ["q", "g", "p"], "safari": ["g", "t", "r"]},
+    {"id": "hat", "letter": "H", "grove": ["n", "h", "k"], "safari": ["m", "f", "h"]},
+    {"id": "igloo", "letter": "I", "grove": ["j", "l", "i"], "safari": ["i", "a", "p"]},
+    {"id": "jam", "letter": "J", "grove": ["j", "i", "g"], "safari": ["f", "j", "p"]},
+    {"id": "kite", "letter": "K", "grove": ["r", "k", "h"], "safari": ["v", "r", "k"]},
+    {"id": "octopus", "letter": "O", "grove": ["c", "o", "q"], "safari": ["o", "i", "m"]},
+    {"id": "pear", "letter": "P", "grove": ["p", "b", "q"], "safari": ["b", "l", "p"]},
+    {"id": "queen", "letter": "Q", "grove": ["p", "g", "q"], "safari": ["p", "q", "b"], "focus": "qu"},
+    {"id": "rainbow", "letter": "R", "grove": ["r", "n", "v"], "safari": ["m", "r", "w"]},
+    {"id": "turtle", "letter": "T", "grove": ["f", "t", "l"], "safari": ["t", "b", "n"]},
+    {"id": "umbrella", "letter": "U", "grove": ["v", "n", "u"], "safari": ["i", "a", "u"]},
+    {"id": "volcano", "letter": "V", "grove": ["v", "y", "u"], "safari": ["v", "m", "p"]},
+    {"id": "wagon", "letter": "W", "grove": ["m", "w", "v"], "safari": ["f", "w", "g"]},
+    {"id": "box", "letter": "X", "grove": ["z", "x", "k"], "safari": ["m", "d", "x"], "focus": "final"},
+    {"id": "yoyo", "letter": "Y", "grove": ["y", "v", "j"], "safari": ["b", "y", "t"], "display": "yo-yo"},
+    {"id": "zipper", "letter": "Z", "grove": ["s", "x", "z"], "safari": ["z", "m", "t"]}
   ]
 }

@@ -4,6 +4,7 @@ const FACE := preload("res://fonts/Nunito_700Bold.ttf")
 const MINT := Color("#9df5c7")
 const CORAL := Color("#ff8261")
 const DARK := Color("#082939")
+const Visit = preload("res://app/visit.gd")
 const MAP = preload("res://app/islands.gd")
 const Dress = preload("res://app/wardrobe.gd")
 const Studio = preload("res://app/studio.gd")
@@ -68,7 +69,7 @@ func _map() -> void:
 	var pulse := 0.0 if progress.reduced_motion else sin(view.clock*2.1)
 	_pill(Vector2(139,77),175,66,INK,GOLD)
 	_star(Vector2(87,76),21,GOLD)
-	_label(Vector2(159,76),str(progress.total())+" / 35",28,CREAM)
+	_label(Vector2(159,76),str(progress.total())+" / "+str(Journal.CAP),28,CREAM)
 	_speaker(view.SOUND)
 	_label(Vector2(640,99),"Lantern Cove",81,GOLD,18)
 	_label(Vector2(640,93),"Lantern Cove",81,CREAM,7)
@@ -81,7 +82,11 @@ func _map() -> void:
 		var focus: bool = i==view._selected
 		_pill(p,188,79,INK if not cleared else Color("#05645c"),GOLD if focus or cleared else MINT)
 		_label(p-Vector2(0,12),view.TITLES[i],23,CREAM)
-		_pips(p+Vector2(0,19),count,progress.marks[i])
+		if i<4:
+			_pips(p+Vector2(0,19),count,progress.marks[i])
+		else:
+			_star(p+Vector2(-38,17),11,GOLD)
+			_label(p+Vector2(11,17),"%d / %d"%[progress.marks[i],count],21,MINT)
 		if cleared:
 			_star(p+Vector2(74,-32),20,GOLD)
 		if view.current.reward==i and view.sparkle>0 and not progress.reduced_motion:
@@ -135,9 +140,9 @@ func _studio() -> void:
 func _village() -> void:
 	_pill(Vector2(107,74),154,73,INK,GOLD)
 	_label(Vector2(107,74),"Map",27,CREAM)
-	_pill(Vector2(640,74),173,67,INK,GOLD)
-	_star(Vector2(590,74),20,GOLD)
-	_label(Vector2(662,74),str(view.journal.total())+" / 35",27,CREAM)
+	_pill(view.FRIENDS,285,75,INK,MINT)
+	_heart(Vector2(545,72),1.32,true)
+	_label(Vector2(668,74),"Friends  %d / 3"%view.journal.quests.count(Journal.DONE),26,CREAM)
 	_style_button(Vector2(1166,74),187,73)
 
 
@@ -147,6 +152,66 @@ func _cinema() -> void:
 	_label(Vector2(640,87),title,49,CREAM,12)
 	_pill(Vector2(1112,633),193,64,INK,GOLD)
 	_label(Vector2(1112,633),"Skip   »",26,CREAM)
+
+
+func _book() -> void:
+	_arrow(UNDO,false,true)
+	_pill(Vector2(640,74),440,86,INK,GOLD)
+	_label(Vector2(640,74),"Village friends",44,CREAM)
+	for i in 3:
+		var p := Visit.slot(i)+Vector2(0,194)
+		var status: int=view.journal.quests[i]
+		var color := Color(Visit.TINT[i])
+		_pill(p,327,102,INK,color)
+		_label(p-Vector2(0,17),Visit.NAMES[i],36,CREAM)
+		_label(p+Vector2(0,22),Visit.GAMES[i],25,MINT)
+		var tag: String=["Help","Try again","Play again"][status]
+		_pill(p+Vector2(0,92),205,68,color,CREAM)
+		_label(p+Vector2(0,91),tag,28,DARK)
+
+
+func _quest() -> void:
+	var k: int=view._pal
+	var won: bool=view._reward
+	var accent := Color(Visit.TINT[k])
+	var lines: Array=Visit.THANKS[k] if won else Visit.REQUESTS[k]
+	_arrow(UNDO,false,true)
+	_pill(Vector2(337,610),267,79,INK,accent)
+	_label(Vector2(337,609),Visit.NAMES[k],40,CREAM)
+	# A warm, rounded note floats alongside the actual animated character.
+	var note := StyleBoxFlat.new()
+	note.bg_color=Color("#fff7df")
+	note.border_color=accent
+	note.set_border_width_all(7)
+	note.set_corner_radius_all(53)
+	note.shadow_color=Color(0.01,0.07,0.12,0.35)
+	note.shadow_offset=Vector2(0,9)
+	note.shadow_size=4
+	draw_style_box(note,Rect2(619,153,592,300))
+	draw_colored_polygon(PackedVector2Array([Vector2(623,311),Vector2(571,274),Vector2(623,259)]),accent)
+	_pill(Vector2(915,170),448,82,INK,accent)
+	_label(Vector2(915,168),"Thank you!" if won else Visit.GAMES[k],42,CREAM)
+	for i in 2:
+		_label(Vector2(915,289+66*i),lines[i],38 if won else 40,DARK)
+	_pill(Visit.START,315,96,GOLD,CREAM)
+	var caption := "Village" if won else ("Play again" if view.journal.quests[k]==Journal.DONE else "Let’s help!")
+	_label(Visit.START,caption,38,DARK)
+	if view.journal.sound:
+		_speaker(Visit.VOICE)
+	else:
+		_button(Visit.VOICE,45,true)
+		_heart(Visit.VOICE,1.45,true)
+	if won:
+		_pill(Vector2(907,651),220,66,INK,MINT)
+		_label(Vector2(907,651),"Play again",28,CREAM)
+		if view.sparkle>0 and not view.journal.reduced_motion:
+			var t: float=1.0-view.sparkle/2.4
+			for i in 26:
+				var u := fposmod(t+i*0.213,1.0)
+				var x := 332+sin(i*5.92+u*0.6)*(180+81*sin(u*PI))
+				var point := Vector2(x,563-492*u)
+				var size := (9+4*sin(float(i)))*sin(u*PI)
+				_star(point,size,GOLD if i%2==0 else accent)
 
 
 func _draw() -> void:
@@ -160,11 +225,29 @@ func _draw() -> void:
 		_village()
 	elif view.activity==view.CINEMA:
 		_cinema()
+	elif view.activity==view.BOOK:
+		_book()
+	elif view.activity==view.QUEST:
+		_quest()
+	elif view.activity==view.ALPHABET:
+		_arrow(UNDO,false,true)
+		_pill(Vector2(640,69),486,83,INK,GOLD)
+		_label(Vector2(640,69),"Choose a letter",42,CREAM)
+		_label(Vector2(640,664),view.TITLES[view._literacy]+"   •   %d / 26"%view.journal.marks[view._literacy],28,CREAM,7)
 	else:
 		_pill(Vector2(640,65),668,68,Color("#0a3949"),GOLD)
-		_label(Vector2(467,63),view.TITLES[view.activity],26,CREAM)
+		var mini_game: bool=view.activity==view.PLAY
+		var title: String=Visit.GAMES[view._pal] if mini_game else view.TITLES[view.activity]
+		_label(Vector2(467,63),title,26,CREAM)
 		_home(view.HOME)
-		_pips(Vector2(811,65),Journal.LENGTHS[view.activity],view.journal.marks[view.activity],view.current_round)
+		if mini_game:
+			_heart(Vector2(749,65),1.03,true)
+			_label(Vector2(837,65),Visit.NAMES[view._pal],29,CREAM)
+		elif view.activity>=4:
+			_pill(view.AZ,243,72,MINT,CREAM)
+			_label(view.AZ,"A–Z    %d / 26"%view.journal.marks[view.activity],27,DARK)
+		else:
+			_pips(Vector2(811,65),Journal.LENGTHS[view.activity],view.journal.marks[view.activity],view.current_round)
 		if view.activity!=0:
 			_arrow(UNDO,false,true)
 			_bulb()

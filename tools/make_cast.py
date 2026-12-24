@@ -177,7 +177,7 @@ def ferry(name, paint):
 
 
 def bug():
-    fur = finish('Velvet',.58,0,('FF9B1E',.045))
+    fur = finish('Velvet',.58,0,('FFB049',.061))
     eye = finish('Obsidian',.21)
     light = finish('Glow',.31,0,('FFE34C',.69))
     white = finish('Twinkle',.35,0,('FFF9ED',.52))
@@ -198,9 +198,9 @@ def bug():
     body.ball((0,-.102,-.243),(.247,.172,.219),
            lambda u: 'FF9F02' if u<.22 or u>.78 else 'FFE540',light,14,8,I,-.05)
     face.ball((0,-.008,.157),(.374,.284,.275),
-           lambda u: 'E98012' if u<.13 else 'FFBE28' if u<.71 else 'EE830D',fur,20,11,I,.105)
+           lambda u: 'E98012' if u<.13 else 'FFC54D' if u<.71 else 'EE830D',fur,20,11,I,.105)
     face.ball((0,-.158,.126),(.333,.181,.218),
-           lambda u: 'FFB327' if u<.25 else 'FFE274',fur,18,10,I,.1)
+           lambda u: 'FFB327' if u<.25 else 'FFE991',fur,18,10,I,.1)
 
     # Folded, striped scarf with a polished amber pin and two windblown tails.
     neck = []
@@ -225,24 +225,25 @@ def bug():
     for s in (-1,1):
         # Separate catchlights live on the moving pupil. A flattened eye row
         # becomes a thin eyelid silhouette at full blink.
-        eyes.ball((s*.161,-.306,.158),(.098,.063,.105),
+        eyes.ball((s*.161,-.306,.158),(.101,.063,.109),
                   lambda u: 'FFCC67' if u<.49 else '8F4224',fur,12,7)
-        pupils.ball((s*.161,-.325,.16),(.087,.063,.098),
-                    lambda u:'823919' if u<.36 else '20152A',eye,14,9)
-        pupils.ball((s*.161-.025,-.38,.193),(.024,.013,.024),'FFFFFF',white,8,5)
-        pupils.ball((s*.161+.029,-.381,.143),(.011,.009,.011),'FFF4CF',white,6,3)
-        face.ball((s*.23,-.292,.059),(.056,.02,.032),'FF7749',fur,10,6,
+        pupils.ball((s*.161,-.325,.16),(.090,.064,.101),
+                    lambda u:'A45642' if u<.36 else '20152A',eye,14,9)
+        pupils.ball((s*.161-.025,-.38,.193),(.029,.016,.029),'FFFFFF',white,8,5)
+        pupils.ball((s*.161+.029,-.381,.143),(.014,.010,.014),'FFF4CF',white,6,3)
+        face.ball((s*.23,-.292,.059),(.064,.023,.035),'FF7991',fur,10,6,
                   Matrix.Rotation(s*.5,3,'Z'))
         for i in (0,1):
-            face.ball((s*(.224+i*.024),-.31+i*.012,.067+i*.004),
-                      (.006,.004,.006),'FFDC94',fur,6,3)
+            face.ball((s*(.224+i*.024),-.313+i*.012,.067+i*.004),
+                      (.008,.006,.008),'FFF3D8',fur,6,3)
         face.tube([(s*x,0,z) for x,z in [(.092,.371),(.12,.456),(.161,.519),(.208,.55),
             (.25,.55),(.288,.525)]],[.02,.018,.016,.015,.015,.018],'70312B',fur,7)
-        face.ball((s*.299,0,.513),(.054,.049,.052),'FFAA12',light,9,6)
+        face.ball((s*.299,0,.513),(.060,.054,.060),'FFB929',light,9,6)
+        face.ball((s*.299-.014,-.048,.532),(.016,.009,.015),'FFF9DA',white,7,4)
         hand = Sculpt('HandL' if s<0 else 'HandR',pivot=(s*.255,-.086,-.151))
         hand.ball((s*.293,-.103,-.212),(.045,.052,.099),'94451D',fur,9,6,
                   Matrix.Rotation(s*-.49,3,'Y'))
-        hand.ball((s*.31,-.137,-.265),(.047,.044,.052),'AD5823',fur,8,5)
+        hand.ball((s*.31,-.137,-.265),(.054,.049,.057),'C56D37',fur,8,5)
         hand.bake(hover)
         body.ball((s*.184,-.12,-.392),(.05,.058,.077),'A75725',fur,8,5,
                   Matrix.Rotation(s*-.55,3,'Y'))
@@ -252,7 +253,7 @@ def bug():
             center = V((s*x,.116,z))
             rot = Matrix.Rotation(-s*theta,3,'Y')
             wing.ball(center, (rx,.055,rz),
-                   lambda u: 'F1C2F4' if u<.23 else '90DAFF' if u<.55 else 'B2F3FF' if u<.80 else 'FFF2C6',
+                   lambda u: 'F6BBEA' if u<.23 else '86D4FC' if u<.55 else 'AFF8F6' if u<.80 else 'FFF2C6',
                    silk,13,7,rot)
             for d in (-1,1):
                 pts=[]
@@ -262,15 +263,24 @@ def bug():
                     v=d*(.22*sin(k*pi)+.12*k)
                     pts.append(center+rot@V((s*rx*u,-.055*sqrt(1-u*u-v*v),rz*v)))
                 wing.tube(pts,[.005,.006,.006,.005,.004,.001],'FFF9DB',silk,4)
+            # Pearly spots follow the curved wing surface through each flap.
+            for u,v,r in [(.66,.32,.021),(.46,.49,.014),(.72,-.33,.012)]:
+                glow = center+rot@V((s*rx*u,-.054*sqrt(1-u*u-v*v),rz*v))
+                wing.ball(glow,(r,.008,r),'FFF8E7',silk,6,4,rot)
         wing.bake(hover)
     mouth.tube([(.058*i/4,-.34,.065+.031*(i/4)**2) for i in range(-4,5)],
                [.006,.009,.010,.010,.010,.010,.010,.009,.006],'5D1425',fur,6)
+    # A peach tongue appears inside the open smile when Pip cheers.
+    grin = Sculpt('Grin',pivot=(0,-.345,.075))
+    grin.ball((0,-.344,.074),(.057,.013,.033),'591E34',fur,14,8)
+    grin.ball((0,-.355,.061),(.036,.006,.014),'FF8793',fur,12,6)
     body.bake(hover)
     tail.bake(hover)
     head = face.bake(hover)
     pupil_pivot = eyes.bake(head)
     pupils.bake(pupil_pivot)
     mouth.bake(head)
+    grin.bake(head)
 
 
 def export(name):

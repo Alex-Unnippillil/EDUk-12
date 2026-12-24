@@ -22,6 +22,7 @@ SUITES = (
     "trail/tests/trail_test.gd",
     "literacy/tests/literacy_test.gd",
     "village/tests/village_test.gd",
+    "play/tests/play_test.gd",
     "tests/flow_test.gd",
 )
 CONTENT = {"content/k_ferry.json", "content/patterns.json", "content/shapes.json", "content/literacy.json"}
@@ -49,8 +50,9 @@ def check_files(log):
         raise RuntimeError("No export file list found. Check the editor log language and version.")
     required = CONTENT | {p.relative_to(GAME).as_posix() for p in (GAME / "content").glob("*.json")}
     assets = IMPORTED | {p.relative_to(GAME).as_posix() for folder, suffix in
-                         (("audio", "*.wav"), ("models", "*.glb"))
+                         (("audio", "*.wav"), ("models", "*.glb"), ("village", "*.glb"), ("play", "*.glb"))
                          for p in (GAME / folder).rglob(suffix)}
+    assets.update(f"audio/{cue}{i}.wav" for cue in ("request", "thanks") for i in range(3))
     missing = (required | {"fonts/OFL.txt"}) - entries
     for asset in assets:
         if asset + ".import" not in entries:
@@ -86,7 +88,7 @@ def main():
     if not re.search(r"\b4\.8(?:\.|\s|$)", version):
         raise RuntimeError("Use Godot 4.8. Set GODOT to its absolute executable path.")
     godot("Import editor resources", "--import", timeout=360)
-    discovered = {p.relative_to(GAME).as_posix() for folder in ("tests", "trail/tests", "village/tests", "literacy/tests")
+    discovered = {p.relative_to(GAME).as_posix() for folder in ("tests", "trail/tests", "village/tests", "literacy/tests", "play/tests")
                   for p in (GAME / folder).rglob("*_test.gd")}
     suites = list(SUITES) + sorted(discovered.difference(SUITES))
     for suite in suites:

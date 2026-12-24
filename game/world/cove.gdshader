@@ -3,9 +3,9 @@ render_mode unshaded, cull_back;
 
 // Opaque single pass. Distance to the far bank drives the colour and the
 // reflections. Habitat supplies a pausable time for each instance of the bay.
-uniform vec3 near_water : source_color = vec3(0.024, 0.216, 0.34);
-uniform vec3 deep_water : source_color = vec3(0.028, 0.49, 0.595);
-uniform vec3 far_water : source_color = vec3(0.17, 0.716, 0.74);
+uniform vec3 near_water : source_color = vec3(0.065, 0.292, 0.442);
+uniform vec3 deep_water : source_color = vec3(0.055, 0.54, 0.643);
+uniform vec3 far_water : source_color = vec3(0.24, 0.746, 0.752);
 uniform float lake_seconds = -1.0;
 varying vec2 lake;
 varying vec3 swell;
@@ -58,6 +58,6 @@ void fragment() {
 	lamps += 0.24 * arch * smoothstep(6.1, 7.6, d);
 	float warmth = lamps * smoothstep(2.78, 7.08, d);
 	float sparkle = smoothstep(0.42, 1.38, surface + 0.38 * swell.z);
-	water += vec3(1.0, 0.442, 0.088) * warmth * (0.105 + 0.89 * sparkle);
+	water += vec3(1.0, 0.442, 0.088) * warmth * (0.153 + 0.8 * sparkle);
 	ALBEDO = water;
 }

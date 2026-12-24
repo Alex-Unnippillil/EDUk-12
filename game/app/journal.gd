@@ -1,7 +1,13 @@
 extends RefCounted
-## Only settings and completed round counts are saved. No personal information.
+## Local settings, stars and friendship badges. No personal information.
 const NAMES := ["ferry","pattern","shapes","trail","letters","sounds"]
-const LENGTHS := [5,6,6,6,6,6]
+const LENGTHS := [5,6,6,6,26,26]
+const CAP := 75
+const AVAILABLE := 0
+const ACTIVE := 1
+const DONE := 2
+var quests := [AVAILABLE, AVAILABLE, AVAILABLE]
+var letters := [0,0]  # One bit per content row for each of the two literacy activities.
 var path := "user://lantern-v1.json"
 var marks := [0,0,0,0,0,0]
 var reduced_motion := false
@@ -20,8 +26,27 @@ func total() -> int:
 	return marks.reduce(func(a,b): return a+b, 0)
 
 
+func earned(activity: int, index: int) -> bool:
+	if activity<4:
+		return index<marks[activity]
+	return (letters[activity-4] & (1<<index))!=0
+
+
+func first_open(activity: int) -> int:
+	for i in LENGTHS[activity]:
+		if not earned(activity,i):
+			return i
+	return 0
+
+
 func complete(activity: int, index: int) -> bool:
-	if activity<0 or activity>=NAMES.size() or index!=marks[activity] or index>=LENGTHS[activity]:
+	if activity<0 or activity>=NAMES.size() or index<0 or index>=LENGTHS[activity]:
+		return false
+	if activity>=4:
+		if earned(activity,index):
+			return false
+		letters[activity-4] |= 1<<index
+	elif index!=marks[activity]:
 		return false
 	marks[activity]+=1
 	return true
@@ -36,7 +61,7 @@ func _browser_store():
 func save() -> bool:
 	if path.is_empty():
 		return true
-	var state := {"version":2,"look":look,"colour":colour,"intro":intro_seen,"counts":{},"reduced_motion":reduced_motion,"sound":sound,"eco":eco}
+	var state := {"version":3,"quests":quests,"letters":letters,"look":look,"colour":colour,"intro":intro_seen,"counts":{},"reduced_motion":reduced_motion,"sound":sound,"eco":eco}
 	for i in NAMES.size():
 		state.counts[NAMES[i]]=marks[i]
 	var encoded := JSON.stringify(state)
@@ -75,7 +100,7 @@ func _decode(encoded: String) -> Dictionary:
 	if parser.parse(encoded)!=OK:
 		return {}
 	var v: Variant = parser.data
-	if not v is Dictionary or (v.get("version")!=1 and v.get("version")!=2) or not v.get("counts") is Dictionary:
+	if not v is Dictionary or (v.get("version")!=1 and v.get("version")!=2 and v.get("version")!=3) or not v.get("counts") is Dictionary:
 		return {}
 	# Preserve all four earlier checkpoints and settings when upgrading from 0.2.
 	if v.version == 1:
@@ -94,6 +119,26 @@ func _decode(encoded: String) -> Dictionary:
 	for i in NAMES.size():
 		var n: Variant = v.counts.get(NAMES[i])
 		if typeof(n) not in [TYPE_FLOAT,TYPE_INT] or n<0 or n>LENGTHS[i] or int(n)!=n:
+			return {}
+	# v2 always unlocked a contiguous prefix of the first six letters.
+	if v.version<3:
+		if v.counts.letters>6 or v.counts.sounds>6:
+			return {}
+		v.letters=[(1<<int(v.counts.letters))-1,(1<<int(v.counts.sounds))-1]
+		v.quests=[AVAILABLE,AVAILABLE,AVAILABLE]
+	if not v.get("quests") is Array or v.quests.size()!=3 or not v.get("letters") is Array or v.letters.size()!=2:
+		return {}
+	for mark in v.quests:
+		if typeof(mark) not in [TYPE_FLOAT,TYPE_INT] or mark<0 or mark>DONE or mark!=int(mark):
+			return {}
+	for i in 2:
+		var bits: Variant = v.letters[i]
+		if typeof(bits) not in [TYPE_FLOAT,TYPE_INT] or bits<0 or bits>=(1<<LENGTHS[4+i]) or bits!=int(bits):
+			return {}
+		var count := 0
+		for j in LENGTHS[4+i]:
+			count += (int(bits)>>j)&1
+		if count!=v.counts[NAMES[4+i]]:
 			return {}
 	return v
 
@@ -116,6 +161,10 @@ func restore() -> void:
 		return
 	for i in NAMES.size():
 		marks[i] = int(state.counts[NAMES[i]])
+	for i in 2:
+		letters[i]=int(state.letters[i])
+	for i in 3:
+		quests[i]=int(state.quests[i])
 	sound=state.sound
 	eco=state.eco
 	look=int(state.look)

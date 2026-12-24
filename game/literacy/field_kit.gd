@@ -2,7 +2,12 @@ extends RefCounted
 ## Small handmade 3D toys for the two alphabet activities.
 const Toys = preload("res://world/toys.gd")
 const Type = preload("res://literacy/letter_tiles.gd")
-const WORDS = ["sun","moon","fish","leaf","apple","nest"]
+const Props = preload("res://literacy/picture_toys.gd")
+const WORDS = ["sun","moon","fish","leaf","apple","nest","ball","cat","duck","egg",
+	"goat","hat","igloo","jam","kite","octopus","pear","queen","rainbow","turtle",
+	"umbrella","volcano","wagon","box","yoyo","zipper"]
+const HOT := "#bd3f11"
+const COOL := "#006456"
 const INK := "#07374d"
 const CREAM := "#fff7d5"
 const MINT := "#76e9be"
@@ -45,7 +50,7 @@ static func grove(parent: Node3D, letter: String) -> Node3D:
 		leaf.rotation.z = -0.3
 	var upper := group(parent,Vector3(-113,0,0))
 	disc(upper,101,CREAM,"#ff894e")
-	Type.make(upper,letter,Vector3(0,0,24),1.22,INK)
+	Type.medallion(upper,letter,24,79,INK)
 	var lower := group(parent,Vector3(113,0,0))
 	disc(lower,101,INK,MINT)
 	for i in range(-1,2):
@@ -66,26 +71,61 @@ static func safari(parent: Node3D, name: String) -> Node3D:
 		"leaf": _leaf(toy)
 		"apple": _apple(toy)
 		"nest": _nest(toy)
+		_: Props.build(toy,name)
 	return toy
 
 
-static func caption(parent: Node3D, word: String) -> Node3D:
+static func caption(parent: Node3D, word: String, focus: String) -> Node3D:
 	var strip := group(parent,Vector3(0,-145,45))
 	var widths := []
 	var total := 0.0
 	for c in word:
-		var width: float = {"i":14,"l":18,"m":36,"t":22,"f":23}.get(c,29)
+		var width: float = {"i":14,"l":18,"j":19,"m":41,"w":43,"r":23,"t":22,"f":23,"-":21}.get(c,31)
 		widths.append(width)
 		total += width
-	Toys.raft(strip,Vector3.ZERO,maxf(170,total+68),68,CREAM)
+	Toys.raft(strip,Vector3.ZERO,maxf(170,total+52),68,CREAM)
 	var left := -0.5*total
+	var selected := word.length()-1 if focus=="final" else 0
 	for i in word.length():
 		var cx: float = left + widths[i] * 0.5
-		Type.make(strip,word[i],Vector3(cx,10,14),0.40,INK if i else "#bd3f11")
-		if i==0:
-			Toys.ball(strip,Vector3(cx,-15,15),Vector3(widths[i]*0.46,2.6,2.6),"#bd3f11")
+		var colour := HOT if i==selected else (COOL if i==1 and focus=="qu" else INK)
+		var glyph := Type.make(strip,word[i],Vector3(cx,12,14),0.40,colour)
+		glyph.name = "Focus" if i==selected else "Letter"+str(i)
+		if i==selected:
+			var width: float = widths[i] + (widths[1] if focus=="qu" else 0)
+			var marker := Toys.ball(strip,Vector3(left+width*0.5,-23,15),Vector3(width*0.46,2.6,2.6),HOT)
+			marker.name = "Underline"
 		left += widths[i]
 	return strip
+
+
+static func sound_pair(parent: Node3D, focus: String) -> Node3D:
+	# A missing-letter prompt during the first listen, then the spelling and
+	# sound of only the highlighted part, never the whole word.
+	var pair := group(parent)
+	Toys.raft(pair,Vector3.ZERO,219,87,CREAM)
+	var is_qu := focus=="qu"
+	var word := "queen" if is_qu else "box"
+	var prompt := group(pair)
+	prompt.name = "Prompt"
+	for i in word.length():
+		var x := (i-(word.length()-1)*0.5)*34
+		var wanted := (i==0 if is_qu else i==2)
+		if wanted:
+			Toys.piece(prompt,"circle",Vector3(x,5,14),13,"#eecc92",0.35)
+			Toys.ball(prompt,Vector3(x,-16,14),Vector3(13,3,2.6),HOT)
+		else:
+			Type.make(prompt,word[i],Vector3(x,10,18),0.44,COOL if is_qu and i==1 else INK)
+	var answer := group(pair)
+	answer.name = "Reveal"
+	var pair_text := "qu=/kw/" if is_qu else "x=/ks/"
+	var positions := [-84,-54,-25,-4,16,46,76] if is_qu else [-66,-35,-10,12,39,63]
+	for i in pair_text.length():
+		var glyph := pair_text[i]
+		var colour := HOT if i==0 else (COOL if i==1 and is_qu else INK)
+		Type.make(answer,glyph,Vector3(positions[i],10,18),0.36,colour)
+	Toys.ball(answer,Vector3(-69 if is_qu else -66,-22,14),Vector3(27 if is_qu else 13,2.6,2.6),HOT)
+	return pair
 
 
 static func speaker(parent: Node3D) -> void:
