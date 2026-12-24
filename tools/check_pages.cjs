@@ -62,8 +62,7 @@ async function run() {
       await at('Sound Safari',2,'Captain');
       await tap(640,65);
       await at('Island map',2,'Captain');
-      // Give the browser's asynchronous IndexedDB flush a chance to run.
-      await page.waitForTimeout(3500);
+      // Reload immediately to catch delayed or partially committed saves.
       await page.reload({waitUntil:'domcontentloaded',timeout:90000});
       await at('Island map',2,'Captain');
       for (const asset of ['index.wasm','index.pck','index.js']) assert(requests.has(asset),asset);

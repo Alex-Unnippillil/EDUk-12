@@ -27,16 +27,30 @@ func complete(activity: int, index: int) -> bool:
 	return true
 
 
+func _browser_store():
+	if OS.has_feature("web") and path=="user://lantern-v1.json":
+		return JavaScriptBridge.get_interface("lanternJournal")
+	return null
+
+
 func save() -> bool:
 	if path.is_empty():
 		return true
 	var state := {"version":2,"look":look,"colour":colour,"intro":intro_seen,"counts":{},"reduced_motion":reduced_motion,"sound":sound,"eco":eco}
 	for i in NAMES.size():
 		state.counts[NAMES[i]]=marks[i]
+	var encoded := JSON.stringify(state)
+	if _decode(encoded).is_empty():
+		return false
+	# Browser files can sync to IndexedDB before an atomic rename finishes.
+	# Commit the small journal synchronously in the web shell where available.
+	var storage = _browser_store()
+	if storage and storage.write(encoded):
+		return true
 	var f := FileAccess.open(path+".new",FileAccess.WRITE)
 	if f==null:
 		return false
-	f.store_string(JSON.stringify(state))
+	f.store_string(encoded)
 	f.flush()
 	var ok := f.get_error()==OK
 	f.close()
@@ -51,8 +65,14 @@ func save() -> bool:
 func _read(filename: String) -> Dictionary:
 	if not FileAccess.file_exists(filename):
 		return {}
+	return _decode(FileAccess.get_file_as_string(filename))
+
+
+func _decode(encoded: String) -> Dictionary:
+	if encoded.is_empty():
+		return {}
 	var parser := JSON.new()
-	if parser.parse(FileAccess.get_file_as_string(filename))!=OK:
+	if parser.parse(encoded)!=OK:
 		return {}
 	var v: Variant = parser.data
 	if not v is Dictionary or (v.get("version")!=1 and v.get("version")!=2) or not v.get("counts") is Dictionary:
@@ -81,15 +101,24 @@ func _read(filename: String) -> Dictionary:
 func restore() -> void:
 	if path.is_empty():
 		return
-	for suffix in ["",".new",".bak"]:
-		var state := _read(path+suffix)
-		if not state.is_empty():
-			for i in NAMES.size():
-				marks[i] = int(state.counts[NAMES[i]])
-			sound=state.sound
-			eco=state.eco
-			look=int(state.look)
-			colour=int(state.colour)
-			intro_seen=state.intro
-			reduced_motion=state.reduced_motion
-			return
+	var state := {}
+	var storage = _browser_store()
+	if storage:
+		state = _decode(storage.read())
+	# Existing 0.2 and initial web builds used the Godot user directory.
+	# Read them with the same validation if no browser record exists.
+	if state.is_empty():
+		for suffix in ["",".new",".bak"]:
+			state = _read(path+suffix)
+			if not state.is_empty():
+				break
+	if state.is_empty():
+		return
+	for i in NAMES.size():
+		marks[i] = int(state.counts[NAMES[i]])
+	sound=state.sound
+	eco=state.eco
+	look=int(state.look)
+	colour=int(state.colour)
+	intro_seen=state.intro
+	reduced_motion=state.reduced_motion

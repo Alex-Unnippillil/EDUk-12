@@ -37,6 +37,21 @@
   </section>
   <script src="$GODOT_URL"></script>
   <script>
+    // Save a complete checkpoint in one operation before control returns to
+    // the game. The key is scoped to the Pages project, including on shared hosts.
+    const saveKey = 'lantern-cove.v2:' + new URL('.',location.href).pathname;
+    window.lanternJournal = Object.freeze({
+      read() {
+        try { return window.localStorage.getItem(saveKey) || ''; }
+        catch { return ''; }
+      },
+      write(text) {
+        try {
+          window.localStorage.setItem(saveKey,text);
+          return window.localStorage.getItem(saveKey) === text;
+        } catch { return false; }
+      }
+    });
     const config = $GODOT_CONFIG;
     const loading = document.getElementById('status');
     const meter = document.getElementById('status-progress');
