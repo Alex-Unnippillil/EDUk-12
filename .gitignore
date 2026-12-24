@@ -1,0 +1,29 @@
+# Godot 4.8 imports and local export credentials
+.godot/
+*.translation
+*.tmp
+export_credentials.cfg
+# Generated platform builds
+/build/
+/game/android/build/
+*.apk
+*.aab
+*.ipa
+*.pck
+*.xcarchive
+*.xcodeproj/
+*.xcworkspace/
+# Local secrets
+*.p12
+*.p8
+*.pem
+*.jks
+*.keystore
+*.mobileprovision
+.env
+.env.*
+# Workstation metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
