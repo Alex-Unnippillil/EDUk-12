@@ -58,6 +58,7 @@ func _ready() -> void:
 	journal.restore()
 	_quality()
 	_show(MENU)
+	_describe_scene()
 	get_tree().auto_accept_quit = false
 
 
@@ -86,6 +87,7 @@ func _completed(round_id: int) -> void:
 	if journal.complete(activity,round_id):
 		saved = journal.save()
 	current_round = mini(round_id+1, Journal.LENGTHS[activity]-1)
+	_describe_scene()
 	sparkle = 1.2
 	if journal.sound:
 		$Twinkle.play()
@@ -245,7 +247,42 @@ func _process(dt: float) -> void:
 			_fade = minf(0.0,_fade+amount)
 			if _fade==0.0:
 				current.process_mode=Node.PROCESS_MODE_INHERIT
+				_describe_scene()
 	hud.queue_redraw()
+
+
+func _describe_scene() -> void:
+	# Give the browser a useful accessible canvas name and keep the current
+	# location visible in the tab title. All state stays inside this page.
+	if not OS.has_feature("web"):
+		return
+	var doc = JavaScriptBridge.get_interface("document")
+	if not doc:
+		return
+	var location: String
+	var cue: String
+	match activity:
+		MENU:
+			location="Island map"
+			cue="Choose 1 to 6 for an activity, Enter to explore, or C to dress up Pip."
+		STYLE:
+			location="Dress up Pip"
+			cue="Choose 1 to 6 for a look, left or right for colour, Enter to save or Escape to cancel."
+		VILLAGE:
+			location="Village"
+			cue="Arrows to fly. Choose 1 to 6 to approach a door. Enter to go inside. Escape returns to the map."
+		CINEMA:
+			location="Welcome" if did_finish<0 else "Lantern celebration"
+			cue="Tap or press Space to skip."
+		_:
+			location=TITLES[activity]
+			cue="Round %d of %d. Escape to go back." % [current_round+1,Journal.LENGTHS[activity]]
+			if activity in [4,5]:
+				cue+=" Choose a tile with a number key. Space for help or replay."
+	doc.title = location+" | Lantern Cove"
+	var canvas = doc.getElementById("canvas")
+	if canvas:
+		canvas.setAttribute("aria-label","%s. %d of 35 stars. Outfit %s. %s" % [location,journal.total(),Dress.TITLES[journal.look],cue])
 
 
 func _cancel() -> void:

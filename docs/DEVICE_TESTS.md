@@ -19,14 +19,24 @@ python3 tools/verify.py --packs
 
 Omit `--packs` for import and headless tests only. The full run also checks the Android and iOS export logs for curriculum JSON, imported models and sound effects, rejects packaged tests and boots both resource packs from `build/`. The PCK files contain game data. Complete the hardware checks below using installed native builds.
 
+The Pages workflow runs [check_pages.cjs](../tools/check_pages.cjs) after deployment. It opens the published page in a fresh Chrome profile, uses touch input to select an outfit, enters the village, answers two new activities and checks the saved results after reload. For local reproduction, install Playwright Core 1.62.1 in a temporary directory and set NODE_PATH to that directory’s node_modules. With Chrome installed, run `node tools/check_pages.cjs http://127.0.0.1:8080/` against a locally served web export. CHROME_BIN optionally selects a custom Chrome executable.
+
 ## Platform pass
 
-- [ ] **Windows** • Run the project with F5. Open each island by mouse and keys 1–4. Test Escape, Enter, window resizing and Alt+Tab during a drag. Click the edges of targets after resizing.
+- [ ] **Windows** • Run the project with F5. Open each island by mouse and keys 1–6. Test Escape, Enter, window resizing and Alt+Tab during a drag. Click the edges of targets after resizing.
 - [ ] **Android** • Install an ARM64 build on a mid-range phone. Launch in airplane mode, test the system Back gesture from an activity, open the notification shade while holding a piece and resume after screen lock.
 - [ ] **iOS** • Install a signed Xcode build on a physical iPhone. Check the notch and home indicator in landscape. Interrupt a move with Control Center, background the app, lock the screen, then return.
 - [ ] **Each device** • Confirm that controls remain inside the playable area, taps align with the visible models, and touching the letterbox bars does nothing. A cancelled touch or second finger must never duplicate a placement, trap a piece or block the next gesture.
 
-## Play all 23 rounds
+## Browser, village and story
+
+- [ ] Load [the deployed game](https://alex-unnippillil.github.io/EDUk-12/) in a fresh WebGL 2 browser. Verify that the progress screen disappears, all six islands are visible, and there are no missing file requests or script errors.
+- [ ] Try the first crossing cutscene. Let it play through once, then press R on the map and skip. Try reduced motion. Check the celebration and return route for an activity started from each entry point.
+- [ ] Steer by dragging, tapping paths, pressing arrows and using WASD. Visit all six doors, tap the signs, collect five butterflies and return to the studio. Check the windmill, camera, shoreline boundary and position after leaving the studio.
+- [ ] Try all six looks and five colours. Cancel a change, save another, complete a round, wait for the next round and reload. Check that the saved outfit and completed round are restored.
+- [ ] Test sound on and off, portrait rotation advice and browser tabs losing focus. Check the sky and lake for streaked particles after changing scenes.
+
+## Play all 35 rounds
 
 | Activity | Test | Expected result |
 | --- | --- | --- |
@@ -34,10 +44,12 @@ Omit `--packs` for import and headless tests only. The full run also checks the 
 | Pattern Pier · 6 | Try a wrong token, request a hint and fill a missing item at the start, middle and end of a sequence. Undo a correct move in a multi-gap round. | The pattern stays visible. Feedback permits another try. Undo reopens one gap. |
 | Shape Studio · 6 | Build the cottage and owl. Try a mismatched piece and a cancelled drag. Check rotations, overlapping layers and undo before the last piece. | The active outline and matching piece stay recognizable. Only an accepted choice adds a layer. |
 | Lily Trail · 6 | Tap a pad, try open water with a direction button, then follow a hint. Queue arrows, undo before launch and run a partial route. | Each arrow moves one pad. A blocked direction offers guidance. The flower ends the round once. |
+| Letter Grove · 6 | Match uppercase to lowercase by tapping, dragging and using number keys. Try the wrong answer, a cancelled drag and undo. | The first two rounds offer two choices, then three. Wrong answers can be retried. |
+| Sound Safari · 6 | Listen to sun, moon, fish, leaf, apple and nest. Replay the picture, leave while the narrator speaks and retry muted. | The voice stops on exit or a correct answer. The written cue is available with sound off. |
 
 ## State, comfort and performance
 
-- [ ] Finish one round in each activity. Return home midway through the next round, close the app fully and reopen it offline. Completed rounds and settings persist. The unfinished round can restart. Replay a finished island and confirm the total stays at or below 23.
+- [ ] Finish one round in each activity. Return home midway through the next round, close the app fully and reopen it offline. Completed rounds and settings persist. The unfinished round can restart. Replay a finished island and confirm the total stays at or below 35.
 - [ ] Test sound off, reduced motion and low power individually and together. Reopen the app after each change. Look for quiet scenery, stable touch targets, visual success cues without sound and readable icons in low power mode.
 - [ ] Check small screens, grayscale and low brightness. Try playing without reading instructions or relying on colour alone. Flag any required gesture that has no tap alternative, or any hint that obscures a target.
 - [ ] Run a 15-minute loop across all islands on each phone. Record cold launch time, typical and 95th-percentile frame time, peak memory, thermal warnings and input stalls. Compare early and late runs. The frame budgets are 16.7 ms at 60 FPS and 33.3 ms at 30 FPS in low power mode.

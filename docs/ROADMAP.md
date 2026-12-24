@@ -1,8 +1,8 @@
 # Lantern Cove development roadmap
 
-## 0.2.0 • In this repository
+## 0.3.0 • In this repository
 
-The prototype has a 3D island map and four playable activities with 23 rounds. It includes local checkpoints, a reusable animated guide, optional sound, visual hints, undo and two rendering profiles. The [verification script](../tools/verify.py) exercises the rules, scene interactions and a complete touch playthrough. Android and iOS resource packs can be exported and launched headlessly.
+The prototype has a free-flight 3D village, a six-island map and six activities with 35 rounds. It includes local checkpoints, a reusable animated guide, optional sound, visual hints, undo and two rendering profiles. The [verification script](../tools/verify.py) exercises the rules, scene interactions and a complete touch playthrough. The [web game](https://alex-unnippillil.github.io/EDUk-12/) deploys from main through GitHub Actions. Android and iOS resource packs can be exported and launched headlessly.
 
 ## Next milestones
 
@@ -10,7 +10,7 @@ The prototype has a 3D island map and four playable activities with 23 rounds. I
 | --- | --- | --- |
 | Phone pilot | Install native Android and iOS builds. Profile the map, the five-passenger crossing, a six-piece picture and the longest trail. Check interruptions and safe areas. | Complete [device tests](DEVICE_TESTS.md). Resolve crashes, lost progress, input stalls and unreachable targets. Record 95th-percentile frame time after 15 minutes on each target phone. |
 | Kindergarten playtest | With permission and adult supervision, observe first taps, retries, spontaneous replay, fatigue and whether hints help. Try one off-screen example for each skill. | Children can begin each activity with minimal prompting. Rework ambiguous cues and repeat the observation. Keep observations anonymous and separate from the app. |
-| Literacy pilot | Prototype a 3D woodland post office. Match parcels to pictures using initial sounds. Provide replayable spoken examples, visual support and a quiet alternative. | Have a kindergarten educator review vocabulary, pronunciation, dialect and ambiguity. Test with unfamiliar pictures to check transfer. |
+| Literacy expansion | Review the six recorded prompts with educators. Add more words for familiar letters, new letter shapes, and picture pairs that share a starting sound. | Test transfer using new words and compare sound-on responses with visual matching in silent play. |
 | Grade expansion | Introduce a versioned activity catalogue, stable per-round completion and a migration from the count-based journal. Add a Grade 1 pilot using number bonds to 10. | All old saves and stars survive migration. Both grades load offline. The new pack passes content, layout and device tests. |
 | Distribution | Finalize package identifiers, signing, icons, localized text, third-party notices, privacy review, store declarations and support information. | Complete a signed internal Android release and TestFlight pilot before broader distribution. |
 

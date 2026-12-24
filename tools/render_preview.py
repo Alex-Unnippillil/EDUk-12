@@ -5,7 +5,7 @@ From the repository root, run
 
 The still uses the in-game perspective, with still-frame lighting, new poses and
 a Cycles approximation of the real-time lake shader. No external assets needed.
-Pass -- islands, -- pattern-pier, -- shape-studio or -- lily-trail after
+Pass -- and a scene name (for example letter-grove) after
 export_gallery.gd to render additional scenes from captured gameplay meshes.
 """
 from math import radians, sqrt, tau, cos, sin
@@ -216,7 +216,7 @@ light_and_camera()
 water()
 if '--' in sys.argv:
     name = sys.argv[sys.argv.index('--') + 1]
-    if name not in ('islands', 'pattern-pier', 'shape-studio', 'lily-trail'):
+    if name not in ('islands', 'pattern-pier', 'shape-studio', 'lily-trail', 'letter-grove', 'sound-safari'):
         raise ValueError('Unknown gallery scene')
     bpy.ops.import_scene.gltf(filepath=str(ROOT / "build" / "gallery" / (name + ".glb")))
     camera = next(obj for obj in bpy.context.selected_objects if obj.type == 'CAMERA')

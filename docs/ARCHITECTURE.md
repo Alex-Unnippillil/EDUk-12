@@ -2,7 +2,7 @@
 
 ## What happens on a turn
 
-The main scene restores progress and shows the island map. A tap selects a 3D stage. The activity projects a touch into the play space or checks it against projected mesh positions, applies its own rules and animates the result. A successful round emits a checkpoint. The app saves it, the next round begins automatically, and finishing an island brings the child home. A hint always leaves the next action to the player.
+The main scene restores progress and shows the island map. A tap selects a 3D stage. Explore village opens a short arrival sequence on the first visit, then the player can steer Pip around the village. The activity projects a touch into the play space or checks it against projected mesh positions, applies its own rules and animates the result. A successful round emits a checkpoint. The app saves it, the next round begins automatically, and finishing an activity sends up a lantern before returning to the map or the village door where play began. A hint always leaves the next action to the player.
 
 | Component | Responsibility |
 | --- | --- |
@@ -12,11 +12,19 @@ The main scene restores progress and shows the island map. A tap selects a 3D st
 | [Ferry rules](../game/domain/ferry.gd) and [view](../game/ui/ferry_view.gd) | Check group sizes, board, return, undo and animate a crossing. The [cove](../game/world/cove.gd) keeps each passenger's identity during movement. |
 | [Workshop](../game/garden/workshop.gd) | Creates a board from data, highlights one target at a time, validates the answer, flies the piece into place and reveals the next target. |
 | [Trail rules](../game/trail/plan.gd) and [scene](../game/trail/trail.gd) | Validate arrow sequences against a grid. A breadth-first search from the goal gives a useful next move after a detour. |
+| [Village](../game/village/village.gd) | Bounded ground projection, tap targets, drag steering, keyboard motion, camera follow, destination markers, windmill and five butterfly followers. |
+| [Outfit studio](../game/app/studio.gd) and [wardrobe](../game/app/wardrobe.gd) | Preview six accessories and five colour choices. Keep temporary changes on the preview until the child selects Wear it. Attach the saved outfit to Pip's face pivot. |
+| [Story](../game/app/story.gd) | Move the camera, boat, lanterns and hero on the lake in real time. Tapping skips a sequence. Reduced motion skips both automatic sequences. |
+| [Literacy](../game/literacy/literacy.gd) | Share the scene and interaction rules between two activities. Generate rounded letter meshes and 3D objects from code, load matching word prompts, and show a text cue in quiet mode. |
 | [World](../game/world/) | Shared lake, environment, character animation, toy geometry and surface materials. |
+
+### Navigation and continuity
+
+The app host tracks the source of each activity. The six entries in `ACTIVITIES`, `TITLES` and the village gates use the same order. Negative IDs select the menu, village, wardrobe and cutscene. The saved journal holds completed counts, outfit, introduction flag and accessibility settings. The current village position and five butterfly flags live in memory. Switching outfits restores the position. Leaving a challenge restores the matching entrance. A full restart begins a fresh butterfly search.
 
 ### Activity contract
 
-The host assigns `start_index` and `reduced_motion` before the activity enters the tree. `placed` triggers a short effect. `round_completed(index)` advances the journal only for the next uncredited round. `finished` returns to the map. The ferry also has a standalone replay mode, so it uses `hosted` and `activity_finished`. The two workshop islands use a common scene with a `shapes` selector. Each stage handles one pointer at a time, clears a held gesture on focus loss and accepts mouse input for desktop testing.
+The host assigns `start_index` and `reduced_motion` before the activity enters the tree. `placed` triggers a short effect. `round_completed(index)` advances the journal only for the next uncredited round. `finished` returns to the map. The ferry also has a standalone replay mode, so it uses `hosted` and `activity_finished`. The two workshop islands use a common scene with a `shapes` selector. The literacy pair uses `phonics` to switch modes. The host provides the sound and outfit preferences on entry. Each stage handles one pointer at a time, clears a held gesture on focus loss and accepts mouse input for desktop testing.
 
 ## Kindergarten scope
 
@@ -29,9 +37,18 @@ These are design mappings for selected skills in the [Ontario 2026 Kindergarten 
 | Shape Studio | A9.5 · combine shapes into pictures | [Picture data](../game/content/shapes.json) builds six pictures from three to six pieces. Rotation is assisted. | Invite the child to make a new picture from the same shapes. |
 | Lily Trail | B11.1–B11.3 · give and revise directions | [Map definitions](../game/trail/plan.gd) move from one hop to plans of up to four. A child can undo, follow another path or run a shorter plan. | Arrange floor markers and have the child direct an adult to a destination. |
 
+The two English literacy activities focus on a six-letter subset. Their goals are shown below for educator review.
+
+| Activity | Target | Progression | Follow-up |
+| --- | --- | --- | --- |
+| Letter Grove | Match letter forms | Start with two lowercase options, then distinguish three. | Find the same letter on a book cover in a different typeface. |
+| Sound Safari | Connect initial sounds to letters | A spoken word and model prompt the child to select the beginning letter. Muted play uses the written word and practises visual matching. | Try a new object with the same beginning sound. |
+
+The two activities share [literacy.json](../game/content/literacy.json). To add a word, provide its uppercase target, unique lowercase options, [letter shapes](../game/literacy/letter_tiles.gd), a [3D picture](../game/literacy/field_kit.gd), a spoken WAV matching the word ID, and validation tests. Check initial sounds with an educator, including the short vowel in apple. Confirm the muted alternative separately.
+
 ## Content and saves
 
-The app stores version 1 of `user://lantern-v1.json` in Godot's app data folder. It contains completed counts keyed by ferry, pattern, shapes and trail, plus sound, reduced motion and battery settings. It writes a candidate file, reads it back, keeps a valid backup and promotes the candidate. Restoration checks the main file, candidate and backup in order. There are no names, cloud calls or tracking IDs. An interrupted round restarts. Replay preserves all earned stars.
+The app stores version 2 of `user://lantern-v1.json` in Godot's app data folder. The filename stays unchanged so version 1 saves can be migrated in place. Four original counts and preferences are retained. The new letter and sound counts start at zero. Version 2 adds those counts, the outfit, colour and intro state. It writes a candidate file, reads it back, keeps a valid backup and promotes the candidate. Restoration checks the main file, candidate and backup in order. There are no names, cloud calls or tracking IDs. An interrupted round restarts. Replay preserves all earned stars.
 
 To append a round, keep the previous IDs and order. Add a unique ID and the data described below. Update `Journal.LENGTHS`, the total on the map, relevant tests and documentation. The current save format relies on order. Introduce a migration to stable round IDs **before** reordering existing levels or combining grade packs.
 
@@ -44,17 +61,18 @@ For a future grade, add a catalogue mapping grade, skill, pack version and activ
 
 ## Rendering and assets
 
-The landscape design area is 1280 × 720 with aspect fit. Wider screens can have side bars. The characters, lake, boats, islands, pads, workshop and tokens are geometry. Text, icons and guide arrows use a canvas overlay. The Mobile renderer uses a single active camera, directional light, cool ambient fill and simulated water reflections. [Habitat](../game/world/habitat.gd) groups petals, drifting lights and chimney wisps in MultiMeshes. [Toys](../game/world/toys.gd) caches extruded shapes and enamel materials. The default cap is 60 FPS with 2× MSAA. Battery saver caps at 30 FPS with 0.78 linear 3D render scale and MSAA off. These are settings. Actual frame pacing and battery use require [device measurements](DEVICE_TESTS.md).
+The landscape design area is 1280 × 720 with aspect fit. Wider screens can have side bars. The characters, lake, boats, islands, pads, workshop and tokens are geometry. Text, icons and guide arrows use a canvas overlay. The Android and iOS Mobile renderer uses a single active camera, directional light, cool ambient fill and simulated water reflections. [Habitat](../game/world/habitat.gd) groups petals, drifting lights and chimney wisps in MultiMeshes. [Toys](../game/world/toys.gd) caches extruded shapes and enamel materials. The browser uses Compatibility rendering and small individual particle meshes to avoid a WebGL instancing issue during scene changes. The default cap is 60 FPS with 2× MSAA. Battery saver caps at 30 FPS with 0.78 linear 3D render scale and MSAA off. These are settings. Actual frame pacing and battery use require [device measurements](DEVICE_TESTS.md).
 
 The [character controller](../game/world/firefly_actor.gd) animates a hierarchy of pivots. Keep Hover, Face, Eyes, Pupils, Smile, Ribbon, HandL, HandR, WingL and WingR when changing the firefly. Travel belongs to the activity, while the actor supplies blink timing, wing strokes, gaze, banking, gestures and settling.
 
 ### Rebuild artwork
 
-All four ready-to-import GLBs are tracked. To replace them after editing the generators, run Blender 4.3.2 from the repository root. Regeneration overwrites models. Reimport and run the tests afterward.
+All five ready-to-import GLBs are tracked. To replace them after editing the generators, run Blender 4.3.2 from the repository root. Regeneration overwrites models. Reimport and run the tests afterward.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python tools/make_cast.py
 blender --background --factory-startup --python-exit-code 1 --python tools/make_shore.py
+blender --background --factory-startup --python-exit-code 1 --python game/village/art/build_village.py
 godot --headless --path game --import
 ```
 
@@ -63,7 +81,7 @@ To regenerate the documentation art, export the posed geometry from Godot after 
 ```sh
 godot --headless --path game --script ../tools/export_gallery.gd
 blender --background --factory-startup --python-exit-code 1 --python tools/render_preview.py
-for scene in islands pattern-pier shape-studio lily-trail
+for scene in islands pattern-pier shape-studio lily-trail letter-grove sound-safari
 do
     blender --background --factory-startup --python-exit-code 1 --python tools/render_preview.py -- "$scene"
 done

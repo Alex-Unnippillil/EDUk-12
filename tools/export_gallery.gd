@@ -1,7 +1,7 @@
 extends SceneTree
 ## Export posed snapshots of live game geometry for the documentation gallery.
 ## Run after normal import. This tool uses a throwaway journal.
-const SCENES := {-1:"islands",1:"pattern-pier",2:"shape-studio",3:"lily-trail"}
+const SCENES := {-1:"islands",1:"pattern-pier",2:"shape-studio",3:"lily-trail",4:"letter-grove",5:"sound-safari"}
 
 
 func _initialize() -> void:
@@ -27,6 +27,9 @@ func _capture() -> void:
 			current._refresh()
 		if i == 3:
 			current._begin(5)
+		if i == 5:
+			current.index=2
+			current._open()
 		current._process(0.10)
 		# HUD, shader water, instanced particles and lighting are handled separately.
 		for node in current.find_children("*", "", true, false):
